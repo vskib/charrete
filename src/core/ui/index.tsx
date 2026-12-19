@@ -1,4 +1,4 @@
-import { Check, TriangleAlert, type LucideIcon } from 'lucide-react-native';
+import { Check, EyeIcon, EyeOffIcon, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { Children, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
@@ -108,16 +108,32 @@ export function Button({ label, icon: Icon, stacked, onPress, kind = 'primary' }
   );
 }
 
-export function Field({ label, hint, ...input }: { label: string; hint?: string } & TextInputProps) {
+/** A password box (secureTextEntry) gets an eye button that shows or hides what was typed. */
+export function Field({ label, hint, secureTextEntry, ...input }: { label: string; hint?: string } & TextInputProps) {
+  const [shown, setShown] = useState(false);
+  const Eye = shown ? EyeOffIcon : EyeIcon;
   return (
     <View className="mb-3">
       <Text className="mb-1 font-mono text-xs uppercase text-muted">{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        className="min-h-12 rounded-md border border-line bg-card px-3 font-sans text-ink"
-        {...input}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.muted}
+          className={`min-h-12 rounded-md border border-line bg-card pl-3 font-sans text-ink ${secureTextEntry ? 'pr-12' : 'pr-3'}`}
+          {...(secureTextEntry ? { autoCapitalize: 'none', autoCorrect: false } : null)}
+          secureTextEntry={secureTextEntry && !shown}
+          {...input}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'Hide password' : 'Show password'}
+            onPress={() => setShown(!shown)}
+            className="absolute bottom-0 right-0 top-0 w-12 items-center justify-center active:opacity-70">
+            <Eye size={20} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
       {hint ? <Text className="mt-1 font-sans text-xs text-muted">{hint}</Text> : null}
     </View>
   );

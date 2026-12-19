@@ -1,6 +1,6 @@
 # Charrette
 
-An Android app for architecture students, organized around the studio project. Phase 1: projects and Plate Pack (submissions, plate checklists, print-deadline reminders, backup). SiteWalk and SunSite come in Phases 2 and 3.
+An Android app for architecture students, organized around the studio project. Phase 1: projects and Plate Pack (submissions, plate checklists, print-deadline reminders, backup). Phase 2: SiteWalk (photo, voice, text and sketch entries, map, site sheet). SunSite comes in Phase 3.
 
 The phone is the source of truth: everything works offline. Supabase holds an optional one-way backup of the text data.
 
@@ -30,6 +30,7 @@ Release builds are signed with the key in `~/.charrette/` (`keystore.properties`
 ```sh
 npm test            # logic, database, scheduling and backup (runs on the PC)
 npm run typecheck
+npm run check:apk   # after a release build: fails on any unapproved permission
 npx supabase db start && npx supabase test db     # cloud security rules; needs Docker
 ```
 
@@ -38,7 +39,7 @@ The local database uses ports 553xx because Windows reserves the 543xx range on 
 ## Set up Supabase (optional, for cloud backup)
 
 1. Create a project at supabase.com.
-2. Apply the schema: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`. (Or paste `supabase/migrations/*.sql` into the SQL editor.)
+2. Apply the schema: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`. (Or paste each file in `supabase/migrations/` into the SQL editor, oldest first. A project set up in Phase 1 needs only the new `..._site_entries.sql`.)
 3. Authentication → Sign In / Providers → Email: turn **Confirm email** off. Supabase's built-in mail only reaches your own team.
 4. Copy `.env.example` to `.env` and fill in the project URL and **publishable** key. Never put the secret key in the app: this repository is public, and the key would also ship inside the APK.
 5. Rebuild the app.
@@ -63,13 +64,27 @@ Use a release build.
 | 10 | Airplane mode: create and edit things | Everything works |
 | 11 | With Supabase set up: create an account, Back up now, reinstall, sign in, Restore from cloud | Text data is back; photos are not |
 
+Phase 2 (SiteWalk):
+
+| # | Test | Expected |
+|---|---|---|
+| 12 | Site → Note, Photo, Voice, Sketch; allow each permission | Four entries, with a place when outdoors |
+| 13 | Deny location, then microphone | Entries still save without a place; voice explains how to turn the mic on |
+| 14 | Right after saving entries, force-stop the app and reopen | All entries are there |
+| 15 | Show map, zoom to your site, Save this area, then airplane mode | The saved area still shows with pins |
+| 16 | Draw arrows, a dimension and a label, save, reopen | Drawings are where you put them; the original photo is unchanged |
+| 17 | Export site sheet with more than 8 entries, share each sheet | Every entry appears once; nothing is cut off |
+| 18 | Open a Site Analysis plate before and after adding an entry | "Site entries present" ticks by itself |
+
 ## Known limits
 
 - A reminder due while the phone is off is not delivered.
 - Force Stop or revoking exact alarms cancels reminders until the app is opened.
 - A time-zone change is corrected the next time the app is opened.
 - Some phone makers' battery managers delay or block alarms.
-- Cloud backup never contains photos or coordinates. Use the export file for those.
+- Cloud backup holds text only: no photos, voice, sketches or coordinates. Use the export file for those.
+- Offline maps cover only areas you saved, up to 500 tiles each.
+- A voice recording is lost if the app is killed while recording.
 - The export file is not encrypted.
 
 ## Layout
@@ -78,6 +93,7 @@ Use a release build.
 src/app/       screens (Expo Router)
 src/core/      database, files, backup, cloud, shared UI
 src/plates/    repository, reminder and risk rules, scheduling
+src/site/      site entries, map, sketch, sheet
 supabase/      cloud schema and security tests
 docs/          phase plans
 ```

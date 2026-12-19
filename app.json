@@ -2,7 +2,7 @@
   "expo": {
     "name": "Charrette",
     "slug": "charrette",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "scheme": "charrette",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -48,7 +48,7 @@
         "me.everything.badger.permission.BADGE_COUNT_READ",
         "me.everything.badger.permission.BADGE_COUNT_WRITE"
       ],
-      "versionCode": 7
+      "versionCode": 8
     },
     "plugins": [
       "expo-router",
@@ -61,7 +61,11 @@
         {
           "backgroundColor": "#F6F4EE",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 120
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#222624",
+            "image": "./assets/splash-icon-dark.png"
+          }
         }
       ],
       "expo-notifications",

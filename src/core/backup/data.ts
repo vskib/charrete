@@ -1,6 +1,9 @@
 import { transaction } from '../db/transaction';
 import type { Db, SqlValue } from '../db/types';
-import { PLATE_STATUSES, PLATE_TYPES, type Attachment, type ChecklistItem, type Plate, type Project, type Submission } from '../models';
+import {
+  PLATE_STATUSES, PLATE_TYPES, SITE_ENTRY_TYPES,
+  type Attachment, type ChecklistItem, type Plate, type Project, type SiteEntry, type Submission,
+} from '../models';
 
 export type BackupData = {
   projects: Project[];
@@ -8,6 +11,7 @@ export type BackupData = {
   plates: Plate[];
   checklistItems: ChecklistItem[];
   attachments: Attachment[];
+  siteEntries: SiteEntry[];
 };
 
 type Check = (v: unknown) => boolean;
@@ -19,14 +23,22 @@ const orNull = (c: Check): Check => (v) => v === null || c(v);
 const oneOf = (values: readonly string[]): Check => (v) => values.includes(v as string);
 const real: Check = (v) => Number.isFinite(v);
 const path: Check = (v) => typeof v === 'string' && /^attachments\/[0-9a-f-]+\.[a-z0-9]{1,5}$/i.test(v);
+const texts: Check = (v) => Array.isArray(v) && v.every(text);
 
 /** Every column of every backed-up table: how to check it, and (by key order) how to insert it. */
 const TABLES = {
   projects: { table: 'project', columns: { id, name: text, subject: text, locationLabel: orNull(text), siteLat: orNull(real), siteLng: orNull(real), createdAt: whole } },
   submissions: { table: 'submission', columns: { id, projectId: id, title: text, dueAt: whole, printLeadHours: whole, completedAt: orNull(whole) } },
   plates: { table: 'plate', columns: { id, submissionId: id, name: text, sheetSize: text, scale: text, type: oneOf(PLATE_TYPES), status: oneOf(PLATE_STATUSES), position: whole } },
-  checklistItems: { table: 'checklist_item', columns: { id, plateId: id, label: text, done: flag, position: whole } },
+  checklistItems: { table: 'checklist_item', columns: { id, plateId: id, label: text, done: flag, position: whole, systemKey: orNull(text) } },
   attachments: { table: 'plate_attachment', columns: { id, plateId: id, filePath: path, createdAt: whole } },
+  siteEntries: {
+    table: 'site_entry',
+    columns: {
+      id, projectId: id, type: oneOf(SITE_ENTRY_TYPES), lat: orNull(real), lng: orNull(real), heading: orNull(real),
+      tags: texts, note: text, filePath: orNull(path), sketch: orNull(text), createdAt: whole,
+    },
+  },
 } satisfies Record<keyof BackupData, { table: string; columns: Record<string, Check> }>;
 
 const KEYS = Object.keys(TABLES) as (keyof BackupData)[];
@@ -35,6 +47,7 @@ const PARENTS = [
   ['plates', 'submissionId', 'submissions'],
   ['checklistItems', 'plateId', 'plates'],
   ['attachments', 'plateId', 'plates'],
+  ['siteEntries', 'projectId', 'projects'],
 ] as const;
 
 export function collectData(db: Db): BackupData {
@@ -44,7 +57,30 @@ export function collectData(db: Db): BackupData {
     out[key] = db.all(`SELECT ${Object.keys(columns).join(', ')} FROM ${table} ORDER BY rowid`);
   }
   out.checklistItems = out.checklistItems.map((i) => ({ ...i, done: i.done === 1 }));
+  out.siteEntries = out.siteEntries.map((e) => ({ ...e, tags: JSON.parse(e.tags) }));
   return out as unknown as BackupData;
+}
+
+/** Brings Phase 1 data (no site entries) up to date, mirroring the database migration. */
+function upgradeFromVersion1(source: Record<string, any>): Record<string, any> {
+  const items = (source.checklistItems as any[]).map((i) => ({ ...i, systemKey: null }));
+  const site = (source.plates as any[]).filter((p) => p?.type === 'SITE_ANALYSIS');
+  return {
+    ...source,
+    siteEntries: [],
+    checklistItems: [
+      ...items,
+      ...site.map((p) => ({
+        // Derived from the plate id, so it is stable and unique.
+        id: `${String(p.id).slice(0, -12)}5${String(p.id).slice(-11)}`,
+        plateId: p.id,
+        label: 'Site entries present',
+        done: false,
+        position: items.filter((i) => i.plateId === p.id).length,
+        systemKey: 'SITE_ENTRIES',
+      })),
+    ],
+  };
 }
 
 /** Accepts only well-formed data: known columns, valid values, unique ids, no dangling references. */
@@ -52,7 +88,10 @@ export function parseData(input: unknown): BackupData {
   const fail = (why: string): never => {
     throw new Error(`The backup data is invalid (${why}).`);
   };
-  const source = (input ?? fail('empty')) as Record<string, unknown>;
+  let source = (input ?? fail('empty')) as Record<string, any>;
+  if (source.siteEntries === undefined && Array.isArray(source.checklistItems) && Array.isArray(source.plates)) {
+    source = upgradeFromVersion1(source);
+  }
   const out = {} as Record<string, Record<string, unknown>[]>;
   const ids = {} as Record<string, Set<unknown>>;
   for (const key of KEYS) {
@@ -86,13 +125,27 @@ export function replaceAll(db: Db, data: BackupData): void {
       const names = Object.keys(columns);
       const sql = `INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`;
       for (const row of data[key] as Record<string, unknown>[]) {
-        db.run(sql, names.map((n) => (typeof row[n] === 'boolean' ? Number(row[n]) : (row[n] as SqlValue))));
+        db.run(
+          sql,
+          names.map((n) => {
+            const value = row[n];
+            if (typeof value === 'boolean') return Number(value);
+            return (Array.isArray(value) ? JSON.stringify(value) : value) as SqlValue;
+          }),
+        );
       }
     }
   });
 }
 
-/** What may leave the phone: no photos, no coordinates. */
+/** What may leave the phone: text only. No photos, voice, sketches or coordinates. */
 export function toCloudData(data: BackupData): BackupData {
-  return { ...data, attachments: [], projects: data.projects.map((p) => ({ ...p, siteLat: null, siteLng: null })) };
+  return {
+    ...data,
+    attachments: [],
+    projects: data.projects.map((p) => ({ ...p, siteLat: null, siteLng: null })),
+    siteEntries: data.siteEntries
+      .filter((e) => e.type === 'TEXT')
+      .map((e) => ({ ...e, lat: null, lng: null, heading: null, filePath: null, sketch: null })),
+  };
 }

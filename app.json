@@ -49,7 +49,9 @@
       ],
       "@react-native-community/datetimepicker",
       "./plugins/withReleaseSigning",
-      "./plugins/withShortObjectPaths"
+      "./plugins/withShortObjectPaths",
+      "@maplibre/maplibre-react-native",
+      "expo-audio"
     ]
   }
 }

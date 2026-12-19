@@ -45,6 +45,26 @@ export type ChecklistItem = {
   label: string;
   done: boolean;
   position: number;
+  /** Set on items the app ticks itself from project data; null for items you tick. */
+  systemKey: string | null;
+};
+
+export const SITE_ENTRY_TYPES = ['PHOTO', 'VOICE', 'TEXT', 'SKETCH'] as const;
+export type SiteEntryType = (typeof SITE_ENTRY_TYPES)[number];
+
+export type SiteEntry = {
+  id: string;
+  projectId: string;
+  type: SiteEntryType;
+  lat: number | null;
+  lng: number | null;
+  heading: number | null;
+  tags: string[];
+  note: string;
+  filePath: string | null;
+  /** JSON list of drawn items, for SKETCH entries. */
+  sketch: string | null;
+  createdAt: number;
 };
 
 export type Attachment = {

@@ -1,4 +1,4 @@
-import { PLATE_STATUSES, PLATE_TYPES } from '../models';
+import { PLATE_STATUSES, PLATE_TYPES, SITE_ENTRY_TYPES } from '../models';
 import { transaction } from './transaction';
 import type { Db } from './types';
 
@@ -61,17 +61,42 @@ const MIGRATIONS: string[] = [
   );
   CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
   `,
+  `
+  CREATE TABLE site_entry (
+    id TEXT PRIMARY KEY NOT NULL,
+    projectId TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN (${oneOf(SITE_ENTRY_TYPES)})),
+    lat REAL,
+    lng REAL,
+    heading REAL,
+    tags TEXT NOT NULL,
+    note TEXT NOT NULL,
+    filePath TEXT,
+    sketch TEXT,
+    createdAt INTEGER NOT NULL
+  );
+  CREATE INDEX site_entry_project ON site_entry(projectId);
+  ALTER TABLE checklist_item ADD COLUMN systemKey TEXT;
+  INSERT INTO checklist_item (id, plateId, label, done, position, systemKey)
+  SELECT
+    lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-a' ||
+          substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))),
+    p.id, 'Site entries present', 0,
+    (SELECT COALESCE(MAX(c.position), -1) + 1 FROM checklist_item c WHERE c.plateId = p.id),
+    'SITE_ENTRIES'
+  FROM plate p WHERE p.type = 'SITE_ANALYSIS';
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
-export function migrate(db: Db): void {
+export function migrate(db: Db, to = SCHEMA_VERSION): void {
   const [{ user_version: from }] = db.all<{ user_version: number }>('PRAGMA user_version');
   if (from > SCHEMA_VERSION) {
     throw new Error('This data was written by a newer version of Charrette. Update the app to open it.');
   }
   db.exec('PRAGMA foreign_keys = ON');
-  for (let v = from; v < SCHEMA_VERSION; v++) {
+  for (let v = from; v < to; v++) {
     transaction(db, () => {
       db.exec(MIGRATIONS[v]);
       db.exec(`PRAGMA user_version = ${v + 1}`);

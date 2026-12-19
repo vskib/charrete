@@ -1,7 +1,7 @@
 import { MAX_FILE_BYTES } from '../../core/backup/zip';
 import { transaction } from '../../core/db/transaction';
 import type { Db, SqlValue } from '../../core/db/types';
-import { sweep, trashFile } from '../../core/files/sweep';
+import { referencedFiles, sweep, trashFile } from '../../core/files/sweep';
 import type { FileStore } from '../../core/files/types';
 import type { Attachment, ChecklistItem, Plate, PlateStatus, PlateType, Project, Submission } from '../../core/models';
 
@@ -27,11 +27,21 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
 
   /** Deletes a row (children cascade), then sets aside the photos that belonged to it. */
   function remove(table: 'project' | 'submission' | 'plate' | 'plate_attachment', id: string) {
-    const paths = () => db.all<{ filePath: string }>('SELECT filePath FROM plate_attachment').map((r) => r.filePath);
-    const before = paths();
+    const before = referencedFiles(db);
     db.run(`DELETE FROM ${table} WHERE id = ?`, [id]);
-    const after = new Set(paths());
+    const after = referencedFiles(db);
     for (const path of before) if (!after.has(path)) trashFile(files, path, now());
+  }
+
+  /** Adds or removes the app-ticked item so it matches the plate's type. */
+  function syncSystemItem(plateId: string, type: PlateType) {
+    if (type !== 'SITE_ANALYSIS') {
+      db.run("DELETE FROM checklist_item WHERE plateId = ? AND systemKey = 'SITE_ENTRIES'", [plateId]);
+    } else if (!one("SELECT 1 FROM checklist_item WHERE plateId = ? AND systemKey = 'SITE_ENTRIES'", [plateId])) {
+      db.run("INSERT INTO checklist_item (id, plateId, label, done, position, systemKey) VALUES (?, ?, 'Site entries present', 0, ?, 'SITE_ENTRIES')", [
+        newId(), plateId, nextPosition('checklist_item', 'plateId', plateId),
+      ]);
+    }
   }
 
   return {
@@ -81,8 +91,12 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
       const sheetSize = required(input.sheetSize, 'sheet size');
       const scale = input.scale.trim();
       if (input.id) {
-        db.run('UPDATE plate SET name = ?, sheetSize = ?, scale = ?, type = ? WHERE id = ?', [name, sheetSize, scale, input.type, input.id]);
-        return input.id;
+        const id = input.id;
+        transaction(db, () => {
+          db.run('UPDATE plate SET name = ?, sheetSize = ?, scale = ?, type = ? WHERE id = ?', [name, sheetSize, scale, input.type, id]);
+          syncSystemItem(id, input.type);
+        });
+        return id;
       }
       const id = newId();
       transaction(db, () => {
@@ -93,6 +107,7 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
         DEFAULT_CHECKLIST.forEach((label, position) =>
           db.run('INSERT INTO checklist_item (id, plateId, label, done, position) VALUES (?, ?, ?, 0, ?)', [newId(), id, label, position]),
         );
+        syncSystemItem(id, input.type);
       });
       return id;
     },
@@ -101,15 +116,27 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
 
     checklist: (plateId: string): ChecklistItem[] =>
       db
-        .all<Omit<ChecklistItem, 'done'> & { done: number }>('SELECT * FROM checklist_item WHERE plateId = ? ORDER BY position', [plateId])
+        // Items with a systemKey are computed from project data every time they are read.
+        .all<Omit<ChecklistItem, 'done'> & { done: number }>(
+          `SELECT c.id, c.plateId, c.label, c.position, c.systemKey,
+             CASE c.systemKey
+               WHEN 'SITE_ENTRIES' THEN EXISTS (
+                 SELECT 1 FROM site_entry e JOIN submission s ON s.projectId = e.projectId
+                 JOIN plate p ON p.submissionId = s.id WHERE p.id = c.plateId)
+               ELSE c.done
+             END AS done
+           FROM checklist_item c WHERE c.plateId = ? ORDER BY c.position`,
+          [plateId],
+        )
         .map((r) => ({ ...r, done: r.done === 1 })),
     addChecklistItem(plateId: string, label: string) {
       db.run('INSERT INTO checklist_item (id, plateId, label, done, position) VALUES (?, ?, ?, 0, ?)', [
         newId(), plateId, required(label, 'label'), nextPosition('checklist_item', 'plateId', plateId),
       ]);
     },
-    setItemDone: (id: string, done: boolean) => db.run('UPDATE checklist_item SET done = ? WHERE id = ?', [done ? 1 : 0, id]),
-    removeChecklistItem: (id: string) => db.run('DELETE FROM checklist_item WHERE id = ?', [id]),
+    setItemDone: (id: string, done: boolean) =>
+      db.run('UPDATE checklist_item SET done = ? WHERE id = ? AND systemKey IS NULL', [done ? 1 : 0, id]),
+    removeChecklistItem: (id: string) => db.run('DELETE FROM checklist_item WHERE id = ? AND systemKey IS NULL', [id]),
 
     attachments: (plateId: string) =>
       db.all<Attachment>('SELECT * FROM plate_attachment WHERE plateId = ? ORDER BY createdAt, rowid', [plateId]),
@@ -130,9 +157,6 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
     },
     deleteAttachment: (id: string) => remove('plate_attachment', id),
 
-    sweepFiles() {
-      const used = db.all<{ filePath: string }>('SELECT filePath FROM plate_attachment').map((r) => r.filePath);
-      sweep(files, new Set(used), now());
-    },
+    sweepFiles: () => sweep(files, referencedFiles(db), now()),
   };
 }

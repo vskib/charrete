@@ -26,26 +26,45 @@ type Manifest = {
   files: (Sum & { name: string })[];
 };
 
+/** Total size a plain zip can describe. */
+const MAX_ARCHIVE_BYTES = 0xf0000000;
+
+/** Every file path in the data. A new table with files must be added here. */
+const mediaPaths = (data: BackupData): string[] => [
+  ...data.attachments.map((a) => a.filePath),
+  ...data.siteEntries.flatMap((e) => (e.filePath ? [e.filePath] : [])),
+];
+
 const entryName = (filePath: string) => `files/${filePath.split('/').pop()}`;
 const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 const decode = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes));
 
 export async function exportBackup({ db, files, sha256, now }: BackupDeps, path: string): Promise<{ missing: number }> {
   const data = collectData(db);
-  const present = data.attachments.filter((a) => files.exists(a.filePath));
-  const missing = data.attachments.length - present.length;
+  const all = mediaPaths(data);
+  const present = all.filter((p) => files.exists(p));
+  const missing = all.length - present.length;
+  // A missing file drops its photo row, but a site entry keeps its note, tags and place.
+  const exported: BackupData = {
+    ...data,
+    attachments: data.attachments.filter((a) => present.includes(a.filePath)),
+    siteEntries: data.siteEntries.map((e) => (e.filePath && !present.includes(e.filePath) ? { ...e, filePath: null } : e)),
+  };
   const part = `${path}.part`;
   const out = files.openWrite(part);
+  let total = 0;
   try {
     const zip = zipWriter(out);
     const sums: Manifest['files'] = [];
-    for (const attachment of present) {
-      const bytes = files.read(attachment.filePath);
-      const name = entryName(attachment.filePath);
+    for (const filePath of present) {
+      const bytes = files.read(filePath);
+      total += bytes.length;
+      if (total > MAX_ARCHIVE_BYTES) throw new Error('There is too much media for one backup file (about 4 GB). Delete some entries first.');
+      const name = entryName(filePath);
       zip.add(name, bytes);
       sums.push({ name, size: bytes.length, sha256: await sha256(bytes) });
     }
-    const body = encode({ ...data, attachments: present });
+    const body = encode(exported);
     zip.add('data.json', body);
     const manifest: Manifest = {
       format: 'charrette-backup',
@@ -59,6 +78,13 @@ export async function exportBackup({ db, files, sha256, now }: BackupDeps, path:
     zip.finish();
   } finally {
     out.close();
+  }
+  // Read it back before trusting it, and before replacing an older export.
+  const written = files.openRead(part);
+  try {
+    await verify(readZip(written), { sha256 } as BackupDeps);
+  } finally {
+    written.close();
   }
   files.delete(path);
   files.move(part, path);
@@ -87,7 +113,7 @@ async function verify(entries: Map<string, ZipEntry>, { sha256 }: BackupDeps): P
   for (const file of manifest.files) {
     if (!(await matches(entries.get(file.name), file))) throw invalid;
   }
-  if (data.attachments.some((a) => !listed.has(entryName(a.filePath)))) throw invalid;
+  if (mediaPaths(data).some((p) => !listed.has(entryName(p)))) throw invalid;
   return data;
 }
 
@@ -99,7 +125,7 @@ async function saveSafetyCopy(deps: BackupDeps) {
 /** Cleanup after a commit. A failure here is harmless: the next app start sweeps again. */
 function sweepTo(deps: BackupDeps, data: BackupData) {
   try {
-    sweep(deps.files, new Set(data.attachments.map((a) => a.filePath)), deps.now());
+    sweep(deps.files, new Set(mediaPaths(data)), deps.now());
   } catch {
     // left for the next start
   }
@@ -119,13 +145,17 @@ export async function restoreBackup(deps: BackupDeps, path: string): Promise<voi
     const written: string[] = [];
     let incoming: BackupData;
     try {
-      const attachments = data.attachments.map((a) => {
-        const filePath = `attachments/${newId()}.${a.filePath.split('.').pop()}`;
+      const copyIn = (old: string) => {
+        const filePath = `attachments/${newId()}.${old.split('.').pop()}`;
         written.push(filePath);
-        files.write(filePath, entries.get(entryName(a.filePath))!.read());
-        return { ...a, filePath };
-      });
-      incoming = { ...data, attachments };
+        files.write(filePath, entries.get(entryName(old))!.read());
+        return filePath;
+      };
+      incoming = {
+        ...data,
+        attachments: data.attachments.map((a) => ({ ...a, filePath: copyIn(a.filePath) })),
+        siteEntries: data.siteEntries.map((e) => (e.filePath ? { ...e, filePath: copyIn(e.filePath) } : e)),
+      };
       replaceAll(db, incoming);
     } catch (e) {
       // Nothing was committed, so the new files are unused.
@@ -152,7 +182,18 @@ export async function restoreData(deps: BackupDeps, data: BackupData): Promise<v
       siteLng: local.get(p.id)?.siteLng ?? null,
     })),
     attachments: current.attachments.filter((a) => plates.has(a.plateId)),
+    // Text entries come from the cloud (with this phone's coordinates); media entries exist only here.
+    siteEntries: [
+      ...data.siteEntries.map((e) => {
+        const here = current.siteEntries.find((c) => c.id === e.id);
+        return here ? { ...e, lat: here.lat, lng: here.lng, heading: here.heading } : e;
+      }),
+      ...current.siteEntries.filter((e) => e.type !== 'TEXT' && data.projects.some((p) => p.id === e.projectId)),
+    ],
   };
+  // Keep the order this phone had them in.
+  const order = new Map(current.siteEntries.map((e, i) => [e.id, i]));
+  merged.siteEntries.sort((a, b) => a.createdAt - b.createdAt || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   replaceAll(deps.db, merged);
   sweepTo(deps, merged);
 }

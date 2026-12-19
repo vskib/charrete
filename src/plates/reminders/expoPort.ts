@@ -27,7 +27,11 @@ const content = (r: Pick<NotificationRequest, 'title' | 'body' | 'submissionId'>
 
 export const expoPort: NotificationPort = {
   canNotify: async () => (await Notifications.getPermissionsAsync()).granted,
-  scheduledIds: async () => (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
+  scheduled: async () =>
+    (await Notifications.getAllScheduledNotificationsAsync()).map((n) => {
+      const trigger = n.trigger as { value?: unknown } | null;
+      return { id: n.identifier, at: typeof trigger?.value === 'number' ? trigger.value : null };
+    }),
   async schedule(r) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,

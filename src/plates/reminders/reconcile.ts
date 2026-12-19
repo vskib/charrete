@@ -1,7 +1,7 @@
 import type { Db } from '../../core/db/types';
 import type { Submission } from '../../core/models';
 import type { Repo } from '../data/repo';
-import { planReminders, printDeadline, type ReminderKind } from '../domain/reminders';
+import { planReminders, printDeadline, reminderTimes, type ReminderKind } from '../domain/reminders';
 
 export type NotificationRequest = {
   id: string;
@@ -16,7 +16,8 @@ export type NotificationRequest = {
 
 export interface NotificationPort {
   canNotify(): Promise<boolean>;
-  scheduledIds(): Promise<string[]>;
+  /** What has been scheduled and not yet delivered, with its planned time. */
+  scheduled(): Promise<{ id: string; at: number | null }[]>;
   /** Replaces any notification already scheduled under the same id. */
   schedule(request: NotificationRequest): Promise<void>;
   cancel(id: string): Promise<void>;
@@ -51,13 +52,22 @@ export function createReconciler(db: Db, repo: Repo, port: NotificationPort, now
     const names = new Map(repo.projects().map((p) => [p.id, p.name]));
     const wanted: NotificationRequest[] = [];
     const immediate: { request: NotificationRequest; submissionId: string; deadline: number }[] = [];
+    /** Past-time reminders of the current plan: the phone may still be holding them back. */
+    const held = new Map<string, number>();
+    /** Set when the send-to-print reminder for a deadline is scheduled, so it is not repeated. */
+    const printIds = new Map<string, { submissionId: string; deadline: number }>();
 
     for (const s of repo.allSubmissions()) {
       const name = names.get(s.projectId) ?? '';
       const plan = planReminders(s, now());
       wanted.push(...plan.scheduled.map((r) => request(s, name, r.kind, r.fireAt)));
+      const deadline = printDeadline(s.dueAt, s.printLeadHours);
+      printIds.set(`sub-${s.id}-PRINT`, { submissionId: s.id, deadline });
+      if (s.completedAt === null && now() < s.dueAt) {
+        for (const r of reminderTimes(s)) if (r.fireAt <= now()) held.set(`sub-${s.id}-${r.kind}`, r.fireAt);
+      }
       if (plan.immediate) {
-        immediate.push({ request: request(s, name, 'NOW', null), submissionId: s.id, deadline: printDeadline(s.dueAt, s.printLeadHours) });
+        immediate.push({ request: request(s, name, 'NOW', null), submissionId: s.id, deadline });
       }
     }
 
@@ -71,18 +81,28 @@ export function createReconciler(db: Db, repo: Repo, port: NotificationPort, now
     };
 
     const keep = new Set(wanted.map((r) => r.id));
-    for (const id of await port.scheduledIds()) {
-      if (id.startsWith('sub-') && !keep.has(id)) await attempt(() => port.cancel(id));
+    for (const { id, at } of await port.scheduled()) {
+      const stillHeld = at !== null && held.get(id) === at;
+      if (id.startsWith('sub-') && !keep.has(id) && !stillHeld) await attempt(() => port.cancel(id));
     }
-    for (const r of wanted) await attempt(() => port.schedule(r));
+    const canNotify = await port.canNotify();
+    const markSent = (submissionId: string, deadline: number) =>
+      db.run('INSERT OR IGNORE INTO print_now_notice (submissionId, printDeadline) VALUES (?, ?)', [submissionId, deadline]);
+    for (const r of wanted) {
+      await attempt(async () => {
+        await port.schedule(r);
+        const print = printIds.get(r.id);
+        if (print && canNotify) markSent(print.submissionId, print.deadline);
+      });
+    }
 
-    if (immediate.length && (await port.canNotify())) {
+    if (immediate.length && canNotify) {
       for (const { request: r, submissionId, deadline } of immediate) {
         const sent = db.all('SELECT 1 FROM print_now_notice WHERE submissionId = ? AND printDeadline = ?', [submissionId, deadline]);
         if (sent.length) continue;
         await attempt(async () => {
           await port.schedule(r);
-          db.run('INSERT OR IGNORE INTO print_now_notice (submissionId, printDeadline) VALUES (?, ?)', [submissionId, deadline]);
+          markSent(submissionId, deadline);
         });
       }
     }

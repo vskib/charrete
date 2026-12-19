@@ -1,1 +1,83 @@
-# charrete
+# Charrette
+
+An Android app for architecture students, organized around the studio project. Phase 1: projects and Plate Pack (submissions, plate checklists, print-deadline reminders, backup). SiteWalk and SunSite come in Phases 2 and 3.
+
+The phone is the source of truth: everything works offline. Supabase holds an optional one-way backup of the text data.
+
+## Run
+
+Needs Node 22.13+, JDK 21 and the Android SDK.
+
+```sh
+npm install
+npx expo run:android            # development build on a connected phone or emulator
+```
+
+Release APK (what testers should install):
+
+```sh
+npx expo prebuild --platform android
+cd android
+# set sdk.dir in local.properties, or set ANDROID_HOME
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+Release builds are signed with the key in `~/.charrette/` (`keystore.properties` and `release.keystore`), which is not in git. **Back that folder up.** A build signed with a different key cannot update an installed app without uninstalling it, which deletes its data.
+
+## Test
+
+```sh
+npm test            # logic, database, scheduling and backup (runs on the PC)
+npm run typecheck
+npx supabase db start && npx supabase test db     # cloud security rules; needs Docker
+```
+
+The local database uses ports 553xx because Windows reserves the 543xx range on the development machine.
+
+## Set up Supabase (optional, for cloud backup)
+
+1. Create a project at supabase.com.
+2. Apply the schema: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`. (Or paste `supabase/migrations/*.sql` into the SQL editor.)
+3. Authentication → Sign In / Providers → Email: turn **Confirm email** off. Supabase's built-in mail only reaches your own team.
+4. Copy `.env.example` to `.env` and fill in the project URL and **publishable** key. Never put the secret key in the app: this repository is public, and the key would also ship inside the APK.
+5. Rebuild the app.
+
+A free project pauses after about a week without activity. The app keeps working; cloud backup fails until the project is resumed.
+
+## Phone tests
+
+Use a release build.
+
+| # | Test | Expected |
+|---|---|---|
+| 1 | Create a project and a submission; accept both permission prompts | No warning banners on the tabs |
+| 2 | Settings → Test reminder in 2 minutes, then swipe the app away | Notification arrives in about 2 minutes |
+| 3 | Same, but restart the phone at once and unlock it | Arrives (if the restart takes under 2 minutes) |
+| 4 | Turn battery saver on, set a submission so that "3 hours before print" is a few minutes away, lock the phone | Arrives on time |
+| 5 | Turn "Alarms & reminders" off for Charrette, reopen it | Banner says reminders may be late |
+| 6 | Set a print lead longer than the time left | "Print deadline passed" notification at once, only once |
+| 7 | Tap a reminder | Opens that submission |
+| 8 | Plate → Take photo, then Choose from gallery | Both photos appear and survive closing the app |
+| 9 | Settings → Export backup (save it to Drive or Files), uninstall, reinstall, Restore from file | Projects, plates, ticks and photos are back |
+| 10 | Airplane mode: create and edit things | Everything works |
+| 11 | With Supabase set up: create an account, Back up now, reinstall, sign in, Restore from cloud | Text data is back; photos are not |
+
+## Known limits
+
+- A reminder due while the phone is off is not delivered.
+- Force Stop or revoking exact alarms cancels reminders until the app is opened.
+- A time-zone change is corrected the next time the app is opened.
+- Some phone makers' battery managers delay or block alarms.
+- Cloud backup never contains photos or coordinates. Use the export file for those.
+- The export file is not encrypted.
+
+## Layout
+
+```text
+src/app/       screens (Expo Router)
+src/core/      database, files, backup, cloud, shared UI
+src/plates/    repository, reminder and risk rules, scheduling
+supabase/      cloud schema and security tests
+docs/          phase plans
+```

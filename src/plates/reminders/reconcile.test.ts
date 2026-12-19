@@ -16,7 +16,7 @@ function setup() {
   const state = { permitted: true, failOn: '' };
   const port: NotificationPort = {
     canNotify: async () => state.permitted,
-    scheduledIds: async () => [...scheduled.keys()],
+    scheduled: async () => [...scheduled.values()].map((r) => ({ id: r.id, at: r.at })),
     schedule: async (r) => {
       if (state.failOn && r.id.endsWith(state.failOn)) throw new Error('boom');
       if (r.at === null) shown.push(r);
@@ -99,4 +99,31 @@ test('one reminder failing does not stop the rest, and the failure is reported',
   t.state.failOn = '';
   await t.reconcile();
   expect(t.scheduled.size).toBe(4);
+});
+
+test('opening the app does not cancel a reminder the phone is still holding back', async () => {
+  const t = setup();
+  await t.reconcile();
+  t.setTime(at(19, 14) + 60_000); // LAST_CALL is due but not yet delivered
+  await t.reconcile();
+  expect(t.scheduled.has(`sub-${t.sub}-LAST_CALL`)).toBe(true);
+});
+
+test('a held reminder for an old due date is still cancelled', async () => {
+  const t = setup();
+  await t.reconcile();
+  t.setTime(at(17, 18));
+  t.repo.saveSubmission({ id: t.sub, projectId: t.project, title: 'Midterm', dueAt: at(18, 17), printLeadHours: 24 });
+  await t.reconcile();
+  expect(t.scheduled.has(`sub-${t.sub}-LAST_CALL`)).toBe(false);
+  expect(t.scheduled.has(`sub-${t.sub}-HEADS_UP`)).toBe(false);
+});
+
+test('no second notice when the send-to-print reminder was already set for that deadline', async () => {
+  const t = setup();
+  await t.reconcile();
+  t.scheduled.delete(`sub-${t.sub}-PRINT`); // delivered
+  t.setTime(at(19, 18));
+  await t.reconcile();
+  expect(t.shown).toEqual([]);
 });

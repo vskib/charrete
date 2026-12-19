@@ -6,7 +6,6 @@
     "scheme": "charrette",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
     "android": {
       "package": "dev.charrette.app",
       "allowBackup": false,
@@ -17,7 +16,9 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ],
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -39,8 +40,15 @@
       "expo-font",
       "expo-splash-screen",
       "expo-notifications",
-      ["expo-image-picker", { "microphonePermission": false, "cameraPermission": "Charrette uses the camera only when you photograph a finished plate." }],
-      "@react-native-community/datetimepicker"
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false,
+          "cameraPermission": "Charrette uses the camera only when you photograph a finished plate."
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "./plugins/withReleaseSigning"
     ]
   }
 }

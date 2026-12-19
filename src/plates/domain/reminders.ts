@@ -18,17 +18,22 @@ function eveningBefore(time: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 18).getTime();
 }
 
+/** When each reminder falls, whether or not that moment has passed. */
+export function reminderTimes(s: { dueAt: number; printLeadHours: number }): PlannedReminder[] {
+  const p = printDeadline(s.dueAt, s.printLeadHours);
+  return [
+    { kind: 'HEADS_UP', fireAt: p - 72 * HOUR },
+    { kind: 'DAY_BEFORE', fireAt: eveningBefore(p) },
+    { kind: 'LAST_CALL', fireAt: p - 3 * HOUR },
+    { kind: 'PRINT', fireAt: p },
+  ];
+}
+
 export function planReminders(
   s: { dueAt: number; printLeadHours: number; completedAt: number | null },
   now: number,
 ): ReminderPlan {
   if (s.completedAt !== null || now >= s.dueAt) return { immediate: false, scheduled: [] };
   const p = printDeadline(s.dueAt, s.printLeadHours);
-  const all: PlannedReminder[] = [
-    { kind: 'HEADS_UP', fireAt: p - 72 * HOUR },
-    { kind: 'DAY_BEFORE', fireAt: eveningBefore(p) },
-    { kind: 'LAST_CALL', fireAt: p - 3 * HOUR },
-    { kind: 'PRINT', fireAt: p },
-  ];
-  return { immediate: now >= p, scheduled: all.filter((r) => r.fireAt > now) };
+  return { immediate: now >= p, scheduled: reminderTimes(s).filter((r) => r.fireAt > now) };
 }

@@ -1,3 +1,4 @@
+import { SaveIcon } from 'lucide-react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -30,7 +31,7 @@ export default function PlateForm() {
       <Field label="Scale" value={scale} onChangeText={setScale} />
       <Chips label="Kind of drawing" options={PLATE_TYPES} value={type} onChange={setType} />
       <Text className="font-sans text-xs text-muted">A site analysis plate also checks for site entries and a sun diagram.</Text>
-      <Button label="Save plate" onPress={save} />
+      <Button icon={SaveIcon} label="Save plate" onPress={save} />
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { SaveIcon, Undo2Icon } from 'lucide-react-native';
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -68,9 +69,9 @@ function Editor({ id, uri, initial }: { id: string; uri: string; initial: Sketch
           <SketchView uri={uri} items={[...items, ...preview]} width={width} />
         </View>
       </View>
-      <Button kind="ghost" label="Undo" onPress={() => setItems(items.slice(0, -1))} />
+      <Button kind="ghost" icon={Undo2Icon} label="Undo" onPress={() => setItems(items.slice(0, -1))} />
       <Button
-        label="Save sketch"
+        icon={SaveIcon} label="Save sketch"
         onPress={() =>
           attempt(() => {
             site.setSketch(id, JSON.stringify(items));

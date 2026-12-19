@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Trash2 } from 'lucide-react-native';
+import { CameraIcon, ImageIcon, PencilIcon, PlusIcon, Trash2, Trash2Icon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Image, Linking, Pressable, Text, View } from 'react-native';
 import { attachImage, useApp } from '../../core/app';
@@ -94,7 +94,7 @@ export default function PlateScreen() {
         <Field label="Add your own item" value={label} onChangeText={setLabel} placeholder="Contour lines" />
         <Button
           kind="ghost"
-          label="Add item"
+          icon={PlusIcon} label="Add item"
           onPress={() =>
             apply(() => {
               repo.addChecklistItem(id, label);
@@ -114,13 +114,13 @@ export default function PlateScreen() {
         </Pressable>
       ))}
       {repo.attachments(id).length ? <Text className="font-sans text-xs text-muted">Press and hold a photo to delete it.</Text> : null}
-      <Button label="Take photo" onPress={() => addPhoto('camera')} />
-      <Button kind="ghost" label="Choose from gallery" onPress={() => addPhoto('gallery')} />
+      <Button icon={CameraIcon} label="Take photo" onPress={() => addPhoto('camera')} />
+      <Button kind="ghost" icon={ImageIcon} label="Choose from gallery" onPress={() => addPhoto('gallery')} />
 
-      <Button kind="ghost" label="Edit plate details" onPress={() => router.push({ pathname: '/plate-form', params: { id } })} />
+      <Button kind="ghost" icon={PencilIcon} label="Edit plate details" onPress={() => router.push({ pathname: '/plate-form', params: { id } })} />
       <Button
         kind="danger"
-        label="Delete plate"
+        icon={Trash2Icon} label="Delete plate"
         onPress={() =>
           confirm('Delete this plate?', 'Its checklist and photos will be deleted.', 'Delete', () => {
             router.back();

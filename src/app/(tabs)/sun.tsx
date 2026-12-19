@@ -1,3 +1,4 @@
+import { CalendarIcon, CameraIcon, CheckIcon, ClockIcon, GlobeIcon, LocateFixedIcon, PlusIcon, SaveIcon, Share2Icon, Trash2Icon } from 'lucide-react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
@@ -6,7 +7,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useApp } from '../../core/app';
-import { attempt, Banner, Button, Card, Chips, confirm, Field, Heading, Row, Screen, useContentWidth } from '../../core/ui';
+import { attempt, Banner, Button, Card, Chips, colors, confirm, Field, Heading, Row, Screen, useContentWidth } from '../../core/ui';
 import { locationWith } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
 import { clockDoubt, formatOffset, parseCoordinates, seasonDate, SEASONS } from '../../sun/domain/study';
@@ -44,7 +45,7 @@ export default function Sun() {
     return (
       <Screen>
         <Heading eyebrow="Sun study" title="Sun" note="Create a project first." />
-        <Button label="+ New project" onPress={() => router.push('/project-form')} />
+        <Button icon={PlusIcon} label="New project" onPress={() => router.push('/project-form')} />
       </Screen>
     );
   }
@@ -80,10 +81,10 @@ export default function Sun() {
 
   const position = (
     <View className="mb-3">
-      <Button label={busy ? 'Finding your location…' : 'Use my location'} onPress={() => (busy ? undefined : useHere())} />
+      <Button icon={LocateFixedIcon} label={busy ? 'Finding your location…' : 'Use my location'} onPress={() => (busy ? undefined : useHere())} />
       <View className="mt-3">
         <Field label="Or type latitude, longitude" value={typed} onChangeText={setTyped} placeholder="13.6218, 123.1948" />
-        <Button kind="ghost" label="Use these coordinates" onPress={useTyped} />
+        <Button kind="ghost" icon={CheckIcon} label="Use these coordinates" onPress={useTyped} />
       </View>
     </View>
   );
@@ -137,14 +138,15 @@ export default function Sun() {
       <Chips label={`1. Pick a day in ${year}`} options={SEASONS} value={season} onChange={(s) => setWhen((w) => ({ ...w, date: seasonDate(s, year, offset) }))} />
       <View className="mb-3">
         <Row>
-          <Button kind="ghost" label={when.date} onPress={pickDate} />
-          <Button kind="ghost" label="Now" onPress={() => setWhen(nowAt(ownOffset ?? -new Date().getTimezoneOffset()))} />
+          <Button kind="ghost" icon={CalendarIcon} label={when.date} onPress={pickDate} />
+          <Button kind="ghost" icon={ClockIcon} label="Now" onPress={() => setWhen(nowAt(ownOffset ?? -new Date().getTimezoneOffset()))} />
         </Row>
       </View>
       <Text className="mb-1 font-mono text-xs uppercase text-muted">2. Pick a time</Text>
       <TimeControls {...when} onChange={setWhen} />
-      <Pressable accessibilityRole="button" onPress={() => setZone(!zone)} className="min-h-12 justify-center">
-        <Text className="text-center font-sans text-xs text-muted">
+      <Pressable accessibilityRole="button" onPress={() => setZone(!zone)} className="min-h-12 flex-row items-center justify-center gap-2">
+        <GlobeIcon size={14} color={colors.muted} />
+        <Text className="shrink text-center font-sans text-xs text-muted">
           Time zone: {formatOffset(offset)} {ownOffset === null ? '(same as this phone)' : '(set by you)'} · <Text className="text-accent">{zone ? 'Close' : 'Change'}</Text>
         </Text>
       </Pressable>
@@ -165,13 +167,13 @@ export default function Sun() {
       ) : null}
 
       <Button
-        label="See the sun path on camera"
+        icon={CameraIcon} label="See the sun path on camera"
         onPress={() => router.push({ pathname: '/sun/camera', params: { lat: place.lat, lng: place.lng, date: when.date, time: when.time, offset } })}
       />
       <View className="my-4">
         <SunDiagram ref={view} study={study} title={project.name} place={project.locationLabel} width={width} />
       </View>
-      <Button label="Save diagram to project" onPress={save} />
+      <Button icon={SaveIcon} label="Save diagram to project" onPress={save} />
 
       {sun.snapshots(project.id).length ? <Text className="mt-5 font-mono text-xs uppercase text-muted">Saved diagrams</Text> : null}
       {sun.snapshots(project.id).map((s) => (
@@ -185,12 +187,12 @@ export default function Sun() {
                 <Row>
                   <Button
                     kind="ghost"
-                    label="Share"
+                    icon={Share2Icon} label="Share"
                     onPress={() => attempt(() => Sharing.shareAsync(new File(Paths.document, s.filePath).uri, { mimeType: 'image/png', dialogTitle: 'Sun diagram' }))}
                   />
                   <Button
                     kind="danger"
-                    label="Delete"
+                    icon={Trash2Icon} label="Delete"
                     onPress={() =>
                       confirm('Delete this diagram?', 'It will be removed from the project.', 'Delete', () => {
                         sun.deleteSnapshot(s.id);

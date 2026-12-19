@@ -1,3 +1,4 @@
+import { SaveIcon } from 'lucide-react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../core/app';
@@ -36,7 +37,7 @@ export default function NewNote() {
     <Screen>
       <Field label="Note" value={note} onChangeText={setNote} multiline autoFocus placeholder="What did you notice?" />
       <TagPicker value={tags} onChange={setTags} />
-      <Button label="Save note" onPress={save} />
+      <Button icon={SaveIcon} label="Save note" onPress={save} />
     </Screen>
   );
 }

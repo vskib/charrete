@@ -1,9 +1,11 @@
+import { DownloadIcon, Trash2Icon } from 'lucide-react-native';
 import { Camera, Map, Marker, OfflineManager, TransformRequestManager, type MapRef } from '@maplibre/maplibre-react-native';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { SiteEntry } from '../../core/models';
 import { attempt, Button, confirm } from '../../core/ui';
+import { ENTRY_ICON } from './entryIcon';
 import { MAX_DOWNLOAD_BYTES, planDownload } from '../domain/tiles';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -63,21 +65,24 @@ export function SiteMap({ entries }: { entries: SiteEntry[] }) {
       <View className="overflow-hidden rounded-md border border-line" style={{ height }}>
         <Map ref={map} style={{ flex: 1 }} mapStyle={STYLE_URL}>
           <Camera initialViewState={{ center, zoom: placed.length ? 15 : 12 }} />
-          {placed.map((e) => (
+          {placed.map((e) => {
+            const Icon = ENTRY_ICON[e.type];
+            return (
             <Marker key={e.id} id={e.id} lngLat={[e.lng!, e.lat!]}>
               <Pressable accessibilityLabel={`${e.type} entry`} onPress={() => router.push(`/site/${e.id}`)} className="h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-accent">
-                <Text className="font-mono text-xs text-white">{e.type[0]}</Text>
+                <Icon size={16} color="white" />
               </Pressable>
             </Marker>
-          ))}
+            );
+          })}
         </Map>
       </View>
       <Text className="mt-1 font-sans text-xs text-muted">
-        Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. P photo, V voice, T text, S sketch. {entries.length - placed.length} without a location.
+        Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. {entries.length - placed.length} without a location.
       </Text>
       {progress ? <Text className="mt-1 font-mono text-xs text-accent">{progress}</Text> : null}
-      <Button kind="ghost" label="Save this area for offline" onPress={saveArea} />
-      {saved ? <Button kind="ghost" label={`Delete saved areas (${saved})`} onPress={clear} /> : null}
+      <Button kind="ghost" icon={DownloadIcon} label="Save this area for offline" onPress={saveArea} />
+      {saved ? <Button kind="ghost" icon={Trash2Icon} label={`Delete saved areas (${saved})`} onPress={clear} /> : null}
     </View>
   );
 }

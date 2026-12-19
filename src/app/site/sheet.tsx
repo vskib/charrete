@@ -1,3 +1,4 @@
+import { ChevronLeftIcon, ChevronRightIcon, Share2Icon } from 'lucide-react-native';
 import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -49,7 +50,7 @@ function Page({ title, place, groups, number, total, width }: { title: string; p
           </View>
         ))}
       </View>
-      <Button label={total > 1 ? `Share sheet ${number} of ${total}` : 'Share sheet'} onPress={share} />
+      <Button icon={Share2Icon} label={total > 1 ? `Share sheet ${number} of ${total}` : 'Share sheet'} onPress={share} />
     </View>
   );
 }
@@ -74,8 +75,8 @@ export default function Sheet() {
   return (
     <Screen>
       <Page key={current} title={project.name} place={project.locationLabel} groups={pages[current]} number={current + 1} total={pages.length} width={width} />
-      {current > 0 ? <Button kind="ghost" label="Previous sheet" onPress={() => setIndex(current - 1)} /> : null}
-      {current < pages.length - 1 ? <Button kind="ghost" label="Next sheet" onPress={() => setIndex(current + 1)} /> : null}
+      {current > 0 ? <Button kind="ghost" icon={ChevronLeftIcon} label="Previous sheet" onPress={() => setIndex(current - 1)} /> : null}
+      {current < pages.length - 1 ? <Button kind="ghost" icon={ChevronRightIcon} label="Next sheet" onPress={() => setIndex(current + 1)} /> : null}
     </Screen>
   );
 }

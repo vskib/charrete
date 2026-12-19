@@ -1,3 +1,4 @@
+import { SaveIcon, Trash2Icon } from 'lucide-react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useApp } from '../core/app';
@@ -25,11 +26,11 @@ export default function ProjectForm() {
       <Field label="Project name" value={name} onChangeText={setName} placeholder="Studio 3: Community Library" />
       <Field label="Subject" value={subject} onChangeText={setSubject} placeholder="Architectural Design 3" />
       <Field label="Site address or town (optional)" value={location} onChangeText={setLocation} placeholder="Naga City, Philippines" />
-      <Button label="Save project" onPress={save} />
+      <Button icon={SaveIcon} label="Save project" onPress={save} />
       {existing ? (
         <Button
           kind="danger"
-          label="Delete project"
+          icon={Trash2Icon} label="Delete project"
           onPress={() =>
             confirm(
               'Delete this project?',

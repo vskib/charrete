@@ -1,3 +1,4 @@
+import { CameraIcon } from 'lucide-react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -102,7 +103,7 @@ export default function SunCamera() {
     return (
       <Screen>
         <Heading eyebrow="Sun path" title="Camera view" note="Point your phone at the sky to see where the sun goes. The diagram in the Sun tab works without the camera." />
-        <Button label="Allow the camera" onPress={allow} />
+        <Button icon={CameraIcon} label="Allow the camera" onPress={allow} />
       </Screen>
     );
   }

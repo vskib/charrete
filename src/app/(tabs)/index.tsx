@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { MapPin } from 'lucide-react-native';
+import { MapPin, PencilIcon, PlusIcon } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { useApp } from '../../core/app';
 import { Button, Card, colors, Drawing, Heading, ProgressRing, Screen, useNow } from '../../core/ui';
@@ -49,14 +49,15 @@ export default function Projects() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/project-form', params: { id: p.id } })}
-                className="min-h-12 justify-center self-end">
+                className="min-h-12 flex-row items-center gap-2 self-end">
+                <PencilIcon size={14} color={colors.accent} />
                 <Text className="font-sansmed text-accent">Edit project</Text>
               </Pressable>
             </View>
           </Card>
         );
       })}
-      <Button label="+ New project" onPress={() => router.push('/project-form')} />
+      <Button icon={PlusIcon} label="New project" onPress={() => router.push('/project-form')} />
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { PlusIcon } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useApp } from '../../core/app';
@@ -11,7 +12,7 @@ export default function Plates() {
     return (
       <Screen>
         <Heading eyebrow="Plate pack" title="Plates" note="Create a project first." />
-        <Button label="+ New project" onPress={() => router.push('/project-form')} />
+        <Button icon={PlusIcon} label="New project" onPress={() => router.push('/project-form')} />
       </Screen>
     );
   }
@@ -36,7 +37,7 @@ export default function Plates() {
           </Card>
         );
       })}
-      <Button label="+ New submission" onPress={() => router.push({ pathname: '/submission-form', params: { projectId: project.id } })} />
+      <Button icon={PlusIcon} label="New submission" onPress={() => router.push({ pathname: '/submission-form', params: { projectId: project.id } })} />
     </Screen>
   );
 }

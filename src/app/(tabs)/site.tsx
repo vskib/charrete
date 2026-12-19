@@ -1,13 +1,15 @@
+import { CameraIcon, LayoutGridIcon, ListIcon, MapIcon, MicIcon, NotebookPenIcon, PenLineIcon, PlusIcon } from 'lucide-react-native';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { useApp } from '../../core/app';
 import { setMeta } from '../../core/db/meta';
-import { attempt, Button, Card, Heading, Row, Screen } from '../../core/ui';
+import { attempt, Button, Card, colors, Heading, Row, Screen } from '../../core/ui';
 import { words } from '../../core/ui/words';
 import { deviceLocation, pickImage } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
+import { ENTRY_ICON } from '../../site/ui/entryIcon';
 import { SiteMap } from '../../site/ui/SiteMap';
 import { TagChip } from '../../site/ui/TagPicker';
 
@@ -20,7 +22,7 @@ export default function Site() {
     return (
       <Screen>
         <Heading eyebrow="Site journal" title="Site" note="Create a project first." />
-        <Button label="+ New project" onPress={() => router.push('/project-form')} />
+        <Button icon={PlusIcon} label="New project" onPress={() => router.push('/project-form')} />
       </Screen>
     );
   }
@@ -60,13 +62,13 @@ export default function Site() {
     <Screen>
       <Heading eyebrow="Site journal" title="Site" note={all.length ? `${all.length} ${all.length === 1 ? 'entry' : 'entries'} from your site visits.` : 'Add a photo, voice note, written note or sketch of what you notice on site.'} />
       <Row>
-        <Button label="Photo" onPress={() => chooseSource('PHOTO')} />
-        <Button label="Voice" onPress={() => router.push({ pathname: '/site/record', params: { projectId: project.id } })} />
-        <Button label="Note" onPress={() => router.push({ pathname: '/site/note', params: { projectId: project.id } })} />
-        <Button label="Sketch" onPress={() => chooseSource('SKETCH')} />
+        <Button icon={CameraIcon} stacked label="Photo" onPress={() => chooseSource('PHOTO')} />
+        <Button icon={MicIcon} stacked label="Voice" onPress={() => router.push({ pathname: '/site/record', params: { projectId: project.id } })} />
+        <Button icon={NotebookPenIcon} stacked label="Note" onPress={() => router.push({ pathname: '/site/note', params: { projectId: project.id } })} />
+        <Button icon={PenLineIcon} stacked label="Sketch" onPress={() => chooseSource('SKETCH')} />
       </Row>
 
-      <Button kind="ghost" label={view === 'list' ? 'Show on a map' : 'Show as a list'} onPress={() => setView(view === 'list' ? 'map' : 'list')} />
+      <Button kind="ghost" icon={view === 'list' ? MapIcon : ListIcon} label={view === 'list' ? 'Show on a map' : 'Show as a list'} onPress={() => setView(view === 'list' ? 'map' : 'list')} />
       {tags.length ? (
         <View className="mt-4">
           <Text className="mb-1 font-mono text-xs uppercase text-muted">Show only</Text>
@@ -82,12 +84,16 @@ export default function Site() {
       {view === 'map' ? (
         <SiteMap entries={entries} />
       ) : (
-        entries.map((e) => (
+        entries.map((e) => {
+          const Icon = ENTRY_ICON[e.type];
+          return (
           <Card key={e.id} onPress={() => router.push(`/site/${e.id}`)}>
             <View className="flex-row gap-3 p-3">
               {e.filePath && e.type !== 'VOICE' ? (
                 <Image source={{ uri: new File(Paths.document, e.filePath).uri }} className="h-16 w-16 rounded" />
-              ) : null}
+              ) : (
+                <View className="h-16 w-16 items-center justify-center rounded bg-wash"><Icon size={24} color={colors.ink} /></View>
+              )}
               <View className="flex-1">
                 <Text className="font-mono text-xs text-muted">
                   {words(e.type)} · {new Date(e.createdAt).toLocaleString()}
@@ -100,10 +106,11 @@ export default function Site() {
               </View>
             </View>
           </Card>
-        ))
+          );
+        })
       )}
       {all.length ? (
-        <Button kind="ghost" label="Make a site analysis sheet" onPress={() => router.push({ pathname: '/site/sheet', params: { projectId: project.id } })} />
+        <Button kind="ghost" icon={LayoutGridIcon} label="Make a site analysis sheet" onPress={() => router.push({ pathname: '/site/sheet', params: { projectId: project.id } })} />
       ) : null}
     </Screen>
   );

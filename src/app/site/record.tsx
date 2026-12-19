@@ -1,3 +1,4 @@
+import { MicIcon, SquareIcon } from 'lucide-react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, getRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { File } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -83,7 +84,7 @@ export default function Record() {
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
         </Text>
       ) : null}
-      {recording ? <Button label="Stop and save" onPress={stop} /> : <Button label="Start recording" onPress={start} />}
+      {recording ? <Button icon={SquareIcon} label="Stop and save" onPress={stop} /> : <Button icon={MicIcon} label="Start recording" onPress={start} />}
       {recording ? <Text className="mt-3 font-sans text-muted">Stop before going back, or this recording is lost.</Text> : null}
     </Screen>
   );

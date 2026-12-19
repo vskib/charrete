@@ -1,3 +1,4 @@
+import { LocateFixedIcon, PauseIcon, PenLineIcon, PlayIcon, SaveIcon, Trash2Icon } from 'lucide-react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -19,7 +20,7 @@ function Player({ uri }: { uri: string }) {
   return (
     <Button
       kind="ghost"
-      label={status.playing ? 'Pause' : `Play voice note (${Math.round(status.duration || 0)} s)`}
+      icon={status.playing ? PauseIcon : PlayIcon} label={status.playing ? 'Pause' : `Play voice note (${Math.round(status.duration || 0)} s)`}
       onPress={() => {
         if (status.playing) return player.pause();
         if (status.duration && status.currentTime >= status.duration) player.seekTo(0);
@@ -69,7 +70,7 @@ export default function Entry() {
       <Heading eyebrow={words(entry.type)} title={new Date(entry.createdAt).toLocaleDateString()} note={new Date(entry.createdAt).toLocaleTimeString()} />
       {uri && entry.type === 'VOICE' ? <Player uri={uri} /> : null}
       {uri && entry.type !== 'VOICE' ? <SketchView uri={uri} items={parseSketch(entry.sketch)} width={width} /> : null}
-      {uri && entry.type === 'SKETCH' ? <Button kind="ghost" label="Edit sketch" onPress={() => router.push(`/site/sketch/${id}`)} /> : null}
+      {uri && entry.type === 'SKETCH' ? <Button kind="ghost" icon={PenLineIcon} label="Edit sketch" onPress={() => router.push(`/site/sketch/${id}`)} /> : null}
 
       <View className="mt-3">
         <Field label="Note" value={note} onChangeText={setNote} multiline placeholder="What did you notice?" />
@@ -80,12 +81,12 @@ export default function Entry() {
         {entry.lat === null ? 'No location saved' : `${entry.lat.toFixed(5)}, ${entry.lng!.toFixed(5)}`}
         {entry.heading === null ? '' : ` · facing ${compassName(entry.heading)}`}
       </Text>
-      {entry.lat === null ? <Button kind="ghost" label="Add my current location" onPress={locate} /> : null}
+      {entry.lat === null ? <Button kind="ghost" icon={LocateFixedIcon} label="Add my current location" onPress={locate} /> : null}
 
-      <Button label="Save" onPress={save} />
+      <Button icon={SaveIcon} label="Save" onPress={save} />
       <Button
         kind="danger"
-        label="Delete entry"
+        icon={Trash2Icon} label="Delete entry"
         onPress={() =>
           confirm('Delete this entry?', 'Its note and file will be deleted.', 'Delete', () => {
             router.back();

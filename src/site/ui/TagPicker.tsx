@@ -1,3 +1,4 @@
+import { PlusIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Field } from '../../core/ui';
@@ -35,7 +36,7 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (tag
       {own.trim() ? (
         <Button
           kind="ghost"
-          label="Add theme"
+          icon={PlusIcon} label="Add theme"
           onPress={() => {
             onChange(normalizeTags([...value, own]));
             setOwn('');

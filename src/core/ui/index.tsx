@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { Children, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
@@ -91,12 +91,19 @@ export function Card({ children, onPress }: { children: ReactNode; onPress?: () 
   );
 }
 
-export function Button({ label, onPress, kind = 'primary' }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' }) {
+/** `stacked` puts the icon above the label, for narrow buttons side by side. */
+export function Button({ label, icon: Icon, stacked, onPress, kind = 'primary' }: { label: string; icon?: LucideIcon; stacked?: boolean; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' }) {
   const box = { primary: 'bg-accent border-accent', ghost: 'border-line bg-card', danger: 'border-accent' }[kind];
   const text = kind === 'primary' ? 'text-white' : kind === 'danger' ? 'text-accent' : 'text-ink';
+  const tint = { primary: 'white', ghost: colors.ink, danger: colors.accent }[kind];
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} className={`mt-2 min-h-12 items-center justify-center rounded-lg border px-3 active:opacity-70 ${box}`}>
-      <Text className={`text-center font-sansbold ${text}`}>{label}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className={`mt-2 min-h-12 items-center justify-center rounded-lg border px-3 active:opacity-70 ${stacked ? 'gap-1 py-2' : 'flex-row gap-2'} ${box}`}>
+      {Icon ? <Icon size={stacked ? 22 : 18} color={tint} /> : null}
+      <Text className={`shrink text-center font-sansbold ${text}`}>{label}</Text>
     </Pressable>
   );
 }
@@ -155,8 +162,9 @@ export function CheckRow({ label, hint, done, onToggle, right }: { label: string
 
 export function Banner({ text, onPress }: { text: string; onPress?: () => void }) {
   return (
-    <Pressable accessibilityRole="alert" onPress={onPress} className="mb-3 rounded-md border border-accent bg-card p-3">
-      <Text className="font-sans text-accent">{text}</Text>
+    <Pressable accessibilityRole="alert" onPress={onPress} className="mb-3 flex-row items-center gap-2 rounded-md border border-accent bg-card p-3">
+      <TriangleAlert size={18} color={colors.accent} />
+      <Text className="flex-1 font-sans text-accent">{text}</Text>
     </Pressable>
   );
 }

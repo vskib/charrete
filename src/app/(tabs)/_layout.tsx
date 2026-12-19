@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Check, ChevronDown, Compass, FileText, FolderOpen, MapPin, SlidersHorizontal, Sun } from 'lucide-react-native';
+import { Check, ChevronDown, Compass, FileText, FolderOpen, MapPin, Plus, SlidersHorizontal, Sun } from 'lucide-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,8 +68,9 @@ function Header() {
                 setOpen(false);
                 router.push('/project-form');
               }}
-              className="min-h-14 justify-center">
-              <Text className="font-sansbold text-accent">+ New project</Text>
+              className="min-h-14 flex-row items-center gap-2">
+              <Plus size={18} color={colors.accent} />
+              <Text className="font-sansbold text-accent">New project</Text>
             </Pressable>
           </View>
         </Pressable>

@@ -1,3 +1,4 @@
+import { BatteryChargingIcon, BellIcon, BellRingIcon, ClockIcon, CloudDownloadIcon, CloudUploadIcon, DownloadIcon, LogInIcon, LogOutIcon, Trash2Icon, Undo2Icon, UploadIcon, UserPlusIcon } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -108,7 +109,7 @@ export default function Settings() {
       <Line>On-time reminders: {permissions.exactAlarms ? 'on' : 'OFF'}</Line>
       {!permissions.notifications ? (
         <Button
-          label="Allow notifications"
+          icon={BellIcon} label="Allow notifications"
           onPress={() =>
             attempt(async () => {
               const result = await requestNotifications();
@@ -118,10 +119,10 @@ export default function Settings() {
           }
         />
       ) : null}
-      {!permissions.exactAlarms ? <Button label="Turn on on-time reminders" onPress={() => attempt(openExactAlarmSettings)} /> : null}
+      {!permissions.exactAlarms ? <Button icon={ClockIcon} label="Turn on on-time reminders" onPress={() => attempt(openExactAlarmSettings)} /> : null}
       <Button
         kind="ghost"
-        label="Send a test reminder in 2 minutes"
+        icon={BellRingIcon} label="Send a test reminder in 2 minutes"
         onPress={() =>
           attempt(async () => {
             await scheduleTestReminder();
@@ -129,18 +130,18 @@ export default function Settings() {
           })
         }
       />
-      <Button kind="ghost" label="Battery settings" onPress={() => attempt(() => Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'))} />
+      <Button kind="ghost" icon={BatteryChargingIcon} label="Battery settings" onPress={() => attempt(() => Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'))} />
       <Note>If reminders come late, open battery settings and let Charrette run without limits. Reminders are missed while the phone is off.</Note>
 
       <Section title="Backup file" />
       <Line>Last saved: {lastExport ? new Date(Number(lastExport)).toLocaleString() : 'never'}</Line>
       <Note>Saves everything, including photos, to one file. It is not encrypted, so keep it somewhere private. Do this often: uninstalling the app deletes your work.</Note>
-      <Button label="Save a backup file" onPress={exportData} />
-      <Button kind="ghost" label="Restore from a backup file" onPress={pickBackup} />
+      <Button icon={DownloadIcon} label="Save a backup file" onPress={exportData} />
+      <Button kind="ghost" icon={UploadIcon} label="Restore from a backup file" onPress={pickBackup} />
       {deps.files.exists(SAFETY_BACKUP) ? (
         <Button
           kind="ghost"
-          label="Undo last restore"
+          icon={Undo2Icon} label="Undo last restore"
           onPress={() => confirm('Undo the last restore?', 'Data goes back to how it was before that restore.', 'Undo', () => restore(SAFETY_BACKUP))}
         />
       ) : null}
@@ -154,19 +155,19 @@ export default function Settings() {
           <View className="h-3" />
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Password" hint="Keep it safe: the app cannot reset a forgotten password yet." value={password} onChangeText={setPassword} secureTextEntry />
-          <Button label="Sign in" onPress={() => signIn(false)} />
-          <Button kind="ghost" label="Create account" onPress={() => signIn(true)} />
+          <Button icon={LogInIcon} label="Sign in" onPress={() => signIn(false)} />
+          <Button kind="ghost" icon={UserPlusIcon} label="Create account" onPress={() => signIn(true)} />
         </View>
       ) : (
         <View>
           <Line>Signed in as {session.user.email}</Line>
           <Line>Last cloud backup: {last ? new Date(last.at).toLocaleString() : 'never'}</Line>
-          <Button label="Back up now" onPress={() => backUpNow()} />
-          <Button kind="ghost" label="Restore from cloud" onPress={restoreCloud} />
-          <Button kind="danger" label="Delete my cloud data" onPress={deleteCloud} />
+          <Button icon={CloudUploadIcon} label="Back up now" onPress={() => backUpNow()} />
+          <Button kind="ghost" icon={CloudDownloadIcon} label="Restore from cloud" onPress={restoreCloud} />
+          <Button kind="danger" icon={Trash2Icon} label="Delete my cloud data" onPress={deleteCloud} />
           <Button
             kind="ghost"
-            label="Sign out"
+            icon={LogOutIcon} label="Sign out"
             onPress={() =>
               attempt(async () => {
                 await supabase!.auth.signOut();

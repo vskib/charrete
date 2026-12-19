@@ -73,6 +73,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
+        // The bar has a fixed height, so larger text would be cut off by the navigation bar.
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: { fontFamily: 'SpaceGrotesk_500Medium' },
         sceneStyle: { backgroundColor: colors.paper },
       }}>

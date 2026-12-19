@@ -55,3 +55,6 @@ keystore.properties
 
 # planning documents, kept on this computer only
 /docs/
+
+# editor settings
+/.vscode/

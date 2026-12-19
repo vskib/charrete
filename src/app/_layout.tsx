@@ -5,10 +5,15 @@ import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppProvider } from '../core/app';
 import { colors } from '../core/ui';
+import { Opening } from '../core/ui/Opening';
+
+// The opening screen stays until the fonts are ready, so there is never a blank page.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Tapping a reminder opens its submission. */
 function useOpenFromNotification(ready: boolean) {
@@ -20,8 +25,13 @@ function useOpenFromNotification(ready: boolean) {
 }
 
 export default function Layout() {
-  const [loaded] = useFonts({ SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold, SpaceMono_400Regular });
+  const [fontsLoaded, fontError] = useFonts({ SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold, SpaceMono_400Regular });
+  // Without the fonts the app still works in the phone's own font.
+  const loaded = fontsLoaded || fontError !== null;
   useOpenFromNotification(loaded);
+  useEffect(() => {
+    if (loaded) SplashScreen.hide();
+  }, [loaded]);
   if (!loaded) return null;
   return (
     <AppProvider>
@@ -47,6 +57,7 @@ export default function Layout() {
         <Stack.Screen name="sun/camera" options={{ title: 'Sun path on camera' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
+      <Opening />
     </AppProvider>
   );
 }

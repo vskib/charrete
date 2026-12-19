@@ -57,7 +57,14 @@
       "expo-secure-store",
       "expo-sharing",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F6F4EE",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
       "expo-notifications",
       [
         "expo-navigation-bar",

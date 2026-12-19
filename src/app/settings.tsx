@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Linking, Text, View } from 'react-native';
 import { useApp } from '../core/app';
 import { exportBackup, restoreBackup, SAFETY_BACKUP } from '../core/backup/archive';
+import { checkCredentials, explainAuthError } from '../core/cloud/signIn';
 import { supabase, supabasePort } from '../core/cloud/supabase';
 import { backupToCloud, cloudState, restoreFromCloud } from '../core/cloud/sync';
 import { getMeta, setMeta } from '../core/db/meta';
@@ -56,9 +57,9 @@ export default function Settings() {
 
   const signIn = (create: boolean) =>
     attempt(async () => {
-      const credentials = { email: email.trim(), password };
+      const credentials = checkCredentials(email, password, create);
       const { data, error } = create ? await supabase!.auth.signUp(credentials) : await supabase!.auth.signInWithPassword(credentials);
-      if (error) throw error;
+      if (error) throw explainAuthError(error);
       if (!data.session) Alert.alert('Check your email', 'Confirm your address, then sign in.');
       setPassword('');
     });

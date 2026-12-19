@@ -18,7 +18,7 @@ export default function Plates() {
   const submissions = repo.submissions(project.id);
   return (
     <Screen>
-      <Heading eyebrow="Plate pack" title="Submissions" note={submissions.length ? undefined : 'Add your next deadline.'} />
+      <Heading eyebrow="Plate pack" title="Plates" note={submissions.length ? 'Each submission is a deadline with its own plates. Tap one to open it.' : 'Add a submission for your next deadline, then the plates it needs. Charrette reminds you in time to print.'} />
       {submissions.map((s) => {
         const info = summarize(repo, s, now);
         return (
@@ -31,7 +31,7 @@ export default function Plates() {
                 </View>
                 <ProgressRing done={info.done} total={info.plates.length} />
               </View>
-              <CountdownRow title={`${s.printLeadHours} h print lead`} countdown={info.countdown} atRisk={info.state === 'AT_RISK'} />
+              <CountdownRow title={`Printing needs ${s.printLeadHours} h`} countdown={info.countdown} atRisk={info.state === 'AT_RISK'} />
             </View>
           </Card>
         );

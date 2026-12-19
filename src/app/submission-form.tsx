@@ -1,9 +1,9 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useApp } from '../core/app';
-import { attempt, Button, Field, Screen } from '../core/ui';
+import { attempt, Button, Field, Row, Screen } from '../core/ui';
 import { openExactAlarmSettings, reminderPermissions, requestNotifications } from '../plates/reminders/expoPort';
 
 const explain = (title: string, message: string) =>
@@ -76,18 +76,17 @@ export default function SubmissionForm() {
 
   return (
     <Screen>
-      <Field label="Title" value={title} onChangeText={setTitle} placeholder="Midterm plates" />
-      <Text className="mb-1 font-mono text-xs uppercase text-muted">Due</Text>
-      <View className="mb-3 flex-row gap-2">
-        <View className="flex-1">
+      <Stack.Screen options={{ title: existing ? 'Edit submission' : 'New submission' }} />
+      <Field label="What are you submitting?" value={title} onChangeText={setTitle} placeholder="Midterm plates" />
+      <Text className="mb-1 font-mono text-xs uppercase text-muted">Due date and time</Text>
+      <View className="mb-3">
+        <Row>
           <Button kind="ghost" label={due.toLocaleDateString()} onPress={() => pick('date')} />
-        </View>
-        <View className="flex-1">
           <Button kind="ghost" label={due.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} onPress={() => pick('time')} />
-        </View>
+        </Row>
       </View>
-      <Field label="Print-shop lead time (hours)" value={lead} onChangeText={setLead} keyboardType="number-pad" />
-      {due.getTime() <= Date.now() ? <Text className="font-sans text-accent">This due time has passed: no reminders will be set.</Text> : null}
+      <Field label="Hours needed for printing" hint="How long before the due time your files must be at the print shop. Reminders count back from this." value={lead} onChangeText={setLead} keyboardType="number-pad" />
+      {due.getTime() <= Date.now() ? <Text className="font-sans text-accent">This due time has already passed, so there will be no reminders.</Text> : null}
       <Button label="Save submission" onPress={save} />
     </Screen>
   );

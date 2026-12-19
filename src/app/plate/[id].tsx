@@ -8,10 +8,11 @@ import { attachImage, useApp } from '../../core/app';
 import { setMeta } from '../../core/db/meta';
 import { PLATE_STATUSES, type PlateStatus } from '../../core/models';
 import { attempt, Button, CheckRow, Chips, colors, confirm, Field, Heading, Screen } from '../../core/ui';
+import { words } from '../../core/ui/words';
 
 export default function PlateScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { repo, db, changed } = useApp();
+  const { repo, db, changed, selectProject } = useApp();
   const [label, setLabel] = useState('');
   const plate = repo.plate(id);
   if (!plate) {
@@ -28,6 +29,13 @@ export default function PlateScreen() {
       work();
       changed();
     });
+
+  /** Items the app ticks itself lead to the tab where they get done. */
+  const openSource = (key: string) => {
+    const projectId = repo.submission(plate.submissionId)?.projectId;
+    if (projectId) selectProject(projectId);
+    router.navigate(key === 'SUN_DIAGRAM' ? '/sun' : '/site');
+  };
 
   const setStatus = (status: PlateStatus) => {
     const open = items.filter((i) => !i.done).length;
@@ -55,7 +63,7 @@ export default function PlateScreen() {
 
   return (
     <Screen>
-      <Heading eyebrow={plate.type.replace(/_/g, ' ')} title={plate.name} note={`${plate.sheetSize} · ${plate.scale || 'no scale'}`} />
+      <Heading eyebrow={words(plate.type)} title={plate.name} note={`${plate.sheetSize} · ${plate.scale || 'no scale'}`} />
       <Chips label="Status" options={PLATE_STATUSES} value={plate.status} onChange={setStatus} />
 
       <Text className="mt-2 font-mono text-xs uppercase text-muted">Checklist</Text>
@@ -64,8 +72,15 @@ export default function PlateScreen() {
           key={item.id}
           label={item.label}
           done={item.done}
-          onToggle={() => apply(() => repo.setItemDone(item.id, !item.done))}
-          right={
+          hint={
+            item.systemKey === 'SUN_DIAGRAM'
+              ? 'Ticks by itself when you save a sun diagram. Tap to open Sun.'
+              : item.systemKey === 'SITE_ENTRIES'
+                ? 'Ticks by itself when you add a site entry. Tap to open Site.'
+                : undefined
+          }
+          onToggle={() => (item.systemKey ? openSource(item.systemKey) : apply(() => repo.setItemDone(item.id, !item.done)))}
+          right={item.systemKey ? null :
             <Pressable
               accessibilityLabel={`Remove ${item.label}`}
               onPress={() => apply(() => repo.removeChecklistItem(item.id))}
@@ -76,7 +91,7 @@ export default function PlateScreen() {
         />
       ))}
       <View className="mt-3">
-        <Field label="New item" value={label} onChangeText={setLabel} placeholder="Contour lines" />
+        <Field label="Add your own item" value={label} onChangeText={setLabel} placeholder="Contour lines" />
         <Button
           kind="ghost"
           label="Add item"
@@ -89,7 +104,7 @@ export default function PlateScreen() {
         />
       </View>
 
-      <Text className="mb-2 mt-5 font-mono text-xs uppercase text-muted">Finished plate</Text>
+      <Text className="mb-2 mt-5 font-mono text-xs uppercase text-muted">Photos of the finished plate</Text>
       {repo.attachments(id).map((a) => (
         <Pressable
           key={a.id}
@@ -98,6 +113,7 @@ export default function PlateScreen() {
           <Image source={{ uri: new File(Paths.document, a.filePath).uri }} resizeMode="contain" className="mb-2 h-56 w-full rounded-md border border-line bg-card" />
         </Pressable>
       ))}
+      {repo.attachments(id).length ? <Text className="font-sans text-xs text-muted">Press and hold a photo to delete it.</Text> : null}
       <Button label="Take photo" onPress={() => addPhoto('camera')} />
       <Button kind="ghost" label="Choose from gallery" onPress={() => addPhoto('gallery')} />
 

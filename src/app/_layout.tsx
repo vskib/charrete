@@ -40,11 +40,11 @@ export default function Layout() {
         <Stack.Screen name="plate-form" options={{ title: 'Plate' }} />
         <Stack.Screen name="plate/[id]" options={{ title: 'Plate' }} />
         <Stack.Screen name="site/[id]" options={{ title: 'Site entry' }} />
-        <Stack.Screen name="site/note" options={{ title: 'New note' }} />
+        <Stack.Screen name="site/note" options={{ title: 'New site note' }} />
         <Stack.Screen name="site/record" options={{ title: 'Voice note' }} />
-        <Stack.Screen name="site/sketch/[id]" options={{ title: 'Sketch', gestureEnabled: false }} />
-        <Stack.Screen name="site/sheet" options={{ title: 'Site sheet' }} />
-        <Stack.Screen name="sun/camera" options={{ title: 'Sun path' }} />
+        <Stack.Screen name="site/sketch/[id]" options={{ title: 'Draw on photo', gestureEnabled: false }} />
+        <Stack.Screen name="site/sheet" options={{ title: 'Site analysis sheet' }} />
+        <Stack.Screen name="sun/camera" options={{ title: 'Sun path on camera' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </AppProvider>

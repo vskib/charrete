@@ -1,4 +1,4 @@
-import { compassState, facing, labelX, previewSize, project, type Lens } from './overlay';
+import { compassName, compassState, facing, guide, labelX, previewSize, project, type Lens } from './overlay';
 
 /** 90 degrees across, 400 wide and 600 tall: focal length is 200. */
 const LENS: Lens = { focal: 200, width: 400, height: 600 };
@@ -62,4 +62,17 @@ test('the preview keeps the camera shape and fits any screen', () => {
 test('hour labels stay inside the picture', () => {
   expect(labelX(100, 46, 360)).toBe(110);
   expect(labelX(340, 46, 360)).toBe(340 - 10 - 46);
+});
+
+test('bearings are named by the nearest of eight directions', () => {
+  expect([0, 22, 23, 90, 235, 337, 338, 360].map(compassName)).toEqual(['north', 'north', 'northeast', 'east', 'southwest', 'northwest', 'north', 'north']);
+});
+
+test('the guide says which way to turn to find the sun path', () => {
+  const sun = { azimuth: 180, altitude: 50 };
+  expect(guide({ azimuth: 180, altitude: -80 }, sun)).toBe('Hold the phone up, as if taking a photo.');
+  expect(guide({ azimuth: 90, altitude: 0 }, sun)).toBe('Turn right to find the sun.');
+  expect(guide({ azimuth: 270, altitude: 0 }, sun)).toBe('Turn left to find the sun.');
+  expect(guide({ azimuth: 10, altitude: 0 }, { azimuth: 350, altitude: 50 })).toBe('Tilt up to find the sun.');
+  expect(guide({ azimuth: 180, altitude: 80 }, { azimuth: 180, altitude: 10 })).toBe('Tilt down to find the sun.');
 });

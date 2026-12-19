@@ -7,7 +7,7 @@ import Svg, { Circle, G, Polyline, Rect, Text as Label } from 'react-native-svg'
 import SunSensors, { type Orientation } from '../../../modules/sun-sensors';
 import { Banner, Button, Heading, Screen } from '../../core/ui';
 import { explain, offerSettings } from '../../site/data/device';
-import { compassState, facing, labelX, previewSize, project, type CompassState } from '../../sun/domain/overlay';
+import { compassName, compassState, facing, guide, labelX, previewSize, project, type CompassState } from '../../sun/domain/overlay';
 import { sunPosition, type SunPosition } from '../../sun/domain/solar';
 import { dayPath, formatOffset, seasonDate, toUtc } from '../../sun/domain/study';
 import { TimeControls } from '../../sun/ui/TimeControls';
@@ -19,7 +19,7 @@ const MESSAGE: Record<CompassState, string | null> = {
   waiting: 'Starting the compass…',
   unusable: 'The compass needs calibrating, so the sun path is hidden. Move the phone in a figure 8 a few times.',
   disturbed: 'Something magnetic or metal is nearby, so the path may be far off. Step away from cars, steel and magnets.',
-  weak: 'Compass accuracy is low, so the path may be off by 10° or more. Move the phone in a figure 8.',
+  weak: 'The compass is not accurate right now, so the path may be well off. Move the phone in a figure 8.',
   good: null,
 };
 
@@ -60,7 +60,7 @@ export default function SunCamera() {
   // Leaves room for the title bar and the time controls.
   const { width, height } = previewSize(
     window.width - insets.left - insets.right,
-    window.height - insets.top - insets.bottom - 200,
+    window.height - insets.top - insets.bottom - 230,
     upright,
   );
 
@@ -124,10 +124,22 @@ export default function SunCamera() {
   const sun = sunPosition(utc, lat, lng);
   const sunAt = sun.altitude >= 0 ? spot(sun) : null;
   const looking = visible ? facing(visible.matrix, declination) : null;
+  // At night, lead to the day's highest point instead of a sun below the horizon.
+  const target = sun.altitude > 0 ? sun : paths.day.reduce((a, b) => (b.altitude > a.altitude ? b : a));
+  const targetAt = spot(target);
+  const inView = targetAt && targetAt.x >= 0 && targetAt.x <= width && targetAt.y >= 0 && targetAt.y <= height;
+  const tip = !looking
+    ? ' '
+    : !inView
+      ? guide(looking, target)
+      : sun.altitude > 0
+        ? `The large circle is the sun at ${when.time}.`
+        : 'The orange line is the path of the sun.';
 
   return (
     <Screen>
       {MESSAGE[state] ? <Banner text={MESSAGE[state]} /> : null}
+      <Text accessibilityLiveRegion="polite" className="mb-2 text-center font-sansmed text-ink">{tip}</Text>
       <View className="self-center overflow-hidden" style={{ width, height }}>
         <CameraView style={{ width, height }} facing="back" ratio="4:3" zoom={0} />
         <Svg width={width} height={height} style={{ position: 'absolute' }} pointerEvents="none">
@@ -146,15 +158,17 @@ export default function SunCamera() {
       <View className="mt-3">
         <TimeControls {...when} onChange={setWhen} />
       </View>
-      <Text className="mt-3 font-mono text-xs text-ink">
-        {when.date} {formatOffset(offset)} · sun {Math.round(sun.azimuth) % 360}°, {Math.round(sun.altitude)}° {sun.altitude < 0 ? '(down)' : 'up'}
+      <Text className="mt-3 font-sans text-ink">
+        {sun.altitude > 0
+          ? `Sun: ${compassName(sun.azimuth)} (${Math.round(sun.azimuth) % 360}°), ${Math.round(sun.altitude)}° above the horizon.`
+          : `The sun is down at ${when.time}.`}
       </Text>
-      <Text className="font-mono text-xs text-muted">
-        {looking ? `camera ${Math.round(looking.azimuth) % 360}°, ${Math.round(looking.altitude)}° · ` : ''}
-        declination {declination.toFixed(1)}°{phone.focal ? '' : ' · lens size guessed'}
+      <Text className="font-sans text-muted">
+        {when.date}, {formatOffset(offset)}.{looking ? ` You are facing ${compassName(looking.azimuth)} (${Math.round(looking.azimuth) % 360}°).` : ''}
       </Text>
       <Text className="mt-2 font-sans text-xs text-muted">
-        Orange is the chosen day. Dashed white lines are the solstices and the equinox. The thin line is the horizon. Stand at the site: the path is worked out for its saved position. Never look at the sun through optics or directly.
+        Orange line: the sun on this day, with the hours. Dashed white lines: the June and December solstices and the equinox. Thin white line: the horizon. Stand at the site for this to match.
+        {phone.focal ? '' : ' This phone does not report its lens, so the path may be slightly off.'} Do not look straight at the sun.
       </Text>
     </Screen>
   );

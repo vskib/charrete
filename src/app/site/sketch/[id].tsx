@@ -47,7 +47,8 @@ function Editor({ id, uri, initial }: { id: string; uri: string; initial: Sketch
   const hint = tool === 'LABEL' ? 'Type the label, then tap the photo.' : tool === 'DIMENSION' ? 'Type the measurement, then drag between the two ends.' : 'Drag on the photo to draw an arrow.';
 
   return (
-    <ScrollView className="flex-1 bg-paper" scrollEnabled={!start} contentContainerStyle={{ paddingTop: 8, paddingLeft: left + 8, paddingRight: right + 8, paddingBottom: bottom + 24 }} keyboardShouldPersistTaps="handled">
+    <View className="flex-1 bg-paper" style={{ paddingBottom: bottom }}>
+    <ScrollView className="flex-1" scrollEnabled={!start} contentContainerStyle={{ paddingTop: 8, paddingLeft: left + 8, paddingRight: right + 8, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
       <Chips label="Tool" options={TOOLS} value={tool} onChange={setTool} />
       {tool === 'ARROW' ? null : <Field label={tool === 'LABEL' ? 'Label text' : 'Measurement'} value={text} onChangeText={setText} placeholder={tool === 'LABEL' ? 'drainage' : '3.50 m'} />}
       <Text className="mb-2 font-sans text-muted">{hint}</Text>
@@ -79,6 +80,7 @@ function Editor({ id, uri, initial }: { id: string; uri: string; initial: Sketch
         }
       />
     </ScrollView>
+    </View>
   );
 }
 

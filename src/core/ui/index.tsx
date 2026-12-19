@@ -1,8 +1,10 @@
 import { Check } from 'lucide-react-native';
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { Children, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import { words } from './words';
 
 export const colors = { paper: '#F6F4EE', card: '#FBFAF6', ink: '#222624', muted: '#6B6F6A', line: '#DEDBD0', accent: '#B04125' };
 
@@ -42,14 +44,17 @@ function useKeyboardHeight() {
 export function Screen({ children }: { children: ReactNode }) {
   const { bottom, left, right } = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  // The tab bar already sits above the phone's own buttons; other pages must stop there themselves.
+  const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
   return (
-    <ScrollView
-      className="flex-1 bg-paper"
-      style={{ paddingLeft: left, paddingRight: right }}
-      contentContainerStyle={{ width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center', padding: MARGIN, paddingBottom: 32 + Math.max(bottom, keyboard) }}
-      keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
+    <View className="flex-1 bg-paper" style={{ paddingLeft: left, paddingRight: right, paddingBottom: inTabs ? 0 : bottom }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center', padding: MARGIN, paddingBottom: 32 + keyboard }}
+        keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -96,7 +101,7 @@ export function Button({ label, onPress, kind = 'primary' }: { label: string; on
   );
 }
 
-export function Field({ label, ...input }: { label: string } & TextInputProps) {
+export function Field({ label, hint, ...input }: { label: string; hint?: string } & TextInputProps) {
   return (
     <View className="mb-3">
       <Text className="mb-1 font-mono text-xs uppercase text-muted">{label}</Text>
@@ -106,6 +111,7 @@ export function Field({ label, ...input }: { label: string } & TextInputProps) {
         className="min-h-12 rounded-md border border-line bg-card px-3 font-sans text-ink"
         {...input}
       />
+      {hint ? <Text className="mt-1 font-sans text-xs text-muted">{hint}</Text> : null}
     </View>
   );
 }
@@ -122,7 +128,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
             accessibilityState={{ selected: option === value }}
             onPress={() => onChange(option)}
             className={`min-h-10 justify-center rounded-md border px-3 ${option === value ? 'border-accent bg-accent' : 'border-line bg-card'}`}>
-            <Text className={`font-mono text-xs ${option === value ? 'text-white' : 'text-ink'}`}>{option.replace(/_/g, ' ')}</Text>
+            <Text className={`font-mono text-xs ${option === value ? 'text-white' : 'text-ink'}`}>{words(option)}</Text>
           </Pressable>
         ))}
       </View>
@@ -130,14 +136,17 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
   );
 }
 
-export function CheckRow({ label, done, onToggle, right }: { label: string; done: boolean; onToggle: () => void; right?: ReactNode }) {
+export function CheckRow({ label, hint, done, onToggle, right }: { label: string; hint?: string; done: boolean; onToggle: () => void; right?: ReactNode }) {
   return (
     <View className="min-h-12 flex-row items-center border-b border-line">
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: done }} onPress={onToggle} className="min-h-12 flex-1 flex-row items-center gap-3">
         <View className={`h-6 w-6 items-center justify-center rounded border ${done ? 'border-accent bg-accent' : 'border-muted'}`}>
           {done ? <Check size={16} color="white" /> : null}
         </View>
-        <Text className={`flex-1 font-sans ${done ? 'text-muted line-through' : 'text-ink'}`}>{label}</Text>
+        <View className="flex-1">
+          <Text className={`font-sans ${done ? 'text-muted line-through' : 'text-ink'}`}>{label}</Text>
+          {hint ? <Text className="font-sans text-xs text-muted">{hint}</Text> : null}
+        </View>
       </Pressable>
       {right}
     </View>

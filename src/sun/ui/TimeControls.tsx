@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Row } from '../../core/ui';
 import { shift } from '../domain/study';
 
-const STEPS = [[-60, '−1 h'], [-10, '−10 m'], [10, '+10 m'], [60, '+1 h']] as const;
+const STEPS = [[-60, '−1 hour'], [-10, '−10 min'], [10, '+10 min'], [60, '+1 hour']] as const;
 
 export function TimeControls({ date, time, onChange }: { date: string; time: string; onChange: (next: { date: string; time: string }) => void }) {
   return (

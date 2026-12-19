@@ -53,14 +53,14 @@ Use a release build.
 | # | Test | Expected |
 |---|---|---|
 | 1 | Create a project and a submission; accept both permission prompts | No warning banners on the tabs |
-| 2 | Settings → Test reminder in 2 minutes, then swipe the app away | Notification arrives in about 2 minutes |
+| 2 | Settings → Send a test reminder in 2 minutes, then swipe the app away | Notification arrives in about 2 minutes |
 | 3 | Same, but restart the phone at once and unlock it | Arrives (if the restart takes under 2 minutes) |
 | 4 | Turn battery saver on, set a submission so that "3 hours before print" is a few minutes away, lock the phone | Arrives on time |
 | 5 | Turn "Alarms & reminders" off for Charrette, reopen it | Banner says reminders may be late |
 | 6 | Set a print lead longer than the time left | "Print deadline passed" notification at once, only once |
 | 7 | Tap a reminder | Opens that submission |
 | 8 | Plate → Take photo, then Choose from gallery | Both photos appear and survive closing the app |
-| 9 | Settings → Export backup (save it to Drive or Files), uninstall, reinstall, Restore from file | Projects, plates, ticks and photos are back |
+| 9 | Settings → Save a backup file (save it to Drive or Files), uninstall, reinstall, Restore from a backup file | Projects, plates, ticks and photos are back |
 | 10 | Airplane mode: create and edit things | Everything works |
 | 11 | With Supabase set up: create an account, Back up now, reinstall, sign in, Restore from cloud | Text data is back; photos are not |
 
@@ -71,9 +71,9 @@ Phase 2 (SiteWalk):
 | 12 | Site → Note, Photo, Voice, Sketch; allow each permission | Four entries, with a place when outdoors |
 | 13 | Deny location, then microphone | Entries still save without a place; voice explains how to turn the mic on |
 | 14 | Right after saving entries, force-stop the app and reopen | All entries are there |
-| 15 | Show map, zoom to your site, Save this area, then airplane mode | The saved area still shows with pins |
+| 15 | Show on a map, zoom to your site, Save this area, then airplane mode | The saved area still shows with pins |
 | 16 | Draw arrows, a dimension and a label, save, reopen | Drawings are where you put them; the original photo is unchanged |
-| 17 | Export site sheet with more than 8 entries, share each sheet | Every entry appears once; nothing is cut off |
+| 17 | Make a site analysis sheet with more than 8 entries, share each sheet | Every entry appears once; nothing is cut off |
 | 18 | Open a Site Analysis plate before and after adding an entry | "Site entries present" ticks by itself |
 
 Phase 3 (SunSite):
@@ -85,7 +85,7 @@ Phase 3 (SunSite):
 | 21 | Save diagram to project, open its Site Analysis plate | "Sun diagram present" ticks by itself; deleting the last diagram unticks it |
 | 22 | Force-stop and reopen; then export a backup and restore it | Saved diagrams are still there |
 | 23 | Airplane mode: change date and time, save a diagram, open the camera view | Everything works |
-| 24 | See it through the camera: deny the camera, then allow it | A plain explanation first; no crash |
+| 24 | See the sun path on camera: deny the camera, then allow it | A plain explanation first; no crash |
 | 25 | **Field check.** Outdoors, away from cars and steel, stand something upright on level ground. Tap Now. Compare the diagram's shadow bearing and length with the real shadow, lining up north with a map, not the phone's compass | Bearing within a few degrees; length close to the stated multiple of the height |
 | 26 | **Camera check.** Same place: move the phone in a figure 8, tap Now, open the camera view and aim so the sun is just hidden behind a roof edge or post | The orange disc sits near the real sun. Write down how far off it is. Do not look at the sun directly |
 | 27 | Hold the phone near a car or steel | A warning about metal or magnets, or the path is hidden |

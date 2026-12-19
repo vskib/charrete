@@ -73,7 +73,7 @@ export function SiteMap({ entries }: { entries: SiteEntry[] }) {
         </Map>
       </View>
       <Text className="mt-1 font-sans text-xs text-muted">
-        Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. P photo, V voice, T text, S sketch. {entries.length - placed.length} without a place.
+        Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. P photo, V voice, T text, S sketch. {entries.length - placed.length} without a location.
       </Text>
       {progress ? <Text className="mt-1 font-mono text-xs text-accent">{progress}</Text> : null}
       <Button kind="ghost" label="Save this area for offline" onPress={saveArea} />

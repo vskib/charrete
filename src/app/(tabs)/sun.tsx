@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, Image, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useApp } from '../../core/app';
 import { attempt, Banner, Button, Card, Chips, confirm, Field, Heading, Row, Screen, useContentWidth } from '../../core/ui';
@@ -37,6 +37,7 @@ export default function Sun() {
   const [ownOffset, setOwnOffset] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
   const [editing, setEditing] = useState(false);
+  const [zone, setZone] = useState(false);
   const [busy, setBusy] = useState(false);
 
   if (!project) {
@@ -90,7 +91,7 @@ export default function Sun() {
   if (!place) {
     return (
       <Screen>
-        <Heading eyebrow="Sun study" title="Sun" note="Where is the site? The sun's path depends on it." />
+        <Heading eyebrow="Sun study" title="Sun" note="See where the sun and shadows fall on your site. First, where is the site?" />
         {position}
       </Screen>
     );
@@ -122,39 +123,49 @@ export default function Sun() {
 
   return (
     <Screen>
-      <Heading eyebrow="Sun study" title="Sun" note={project.name} />
+      <Heading eyebrow="Sun study" title="Sun" note="See where the sun and shadows fall on your site, on any day and time." />
 
       <Card onPress={() => setEditing(!editing)}>
         <View className="p-3">
-          <Text className="font-mono text-xs uppercase text-muted">Site position · tap to change</Text>
+          <Text className="font-mono text-xs uppercase text-muted">Site location · tap to change</Text>
           <Text className="font-sans text-ink">{place.lat.toFixed(4)}, {place.lng.toFixed(4)}</Text>
-          {saved ? null : <Text className="font-sans text-xs text-accent">From your latest site entry with a place</Text>}
+          {saved ? null : <Text className="font-sans text-xs text-accent">Taken from your latest site entry. Tap if the site is somewhere else.</Text>}
         </View>
       </Card>
       {editing ? position : null}
 
-      <Chips label={`Presets ${year}`} options={SEASONS} value={season} onChange={(s) => setWhen((w) => ({ ...w, date: seasonDate(s, year, offset) }))} />
+      <Chips label={`1. Pick a day in ${year}`} options={SEASONS} value={season} onChange={(s) => setWhen((w) => ({ ...w, date: seasonDate(s, year, offset) }))} />
       <View className="mb-3">
         <Row>
           <Button kind="ghost" label={when.date} onPress={pickDate} />
           <Button kind="ghost" label="Now" onPress={() => setWhen(nowAt(ownOffset ?? -new Date().getTimezoneOffset()))} />
         </Row>
       </View>
+      <Text className="mb-1 font-mono text-xs uppercase text-muted">2. Pick a time</Text>
       <TimeControls {...when} onChange={setWhen} />
-      <View className="my-3 flex-row items-center gap-2">
-        <Step label="−15" onPress={() => setOwnOffset(Math.max(-720, offset - 15))} />
-        <Text className="flex-1 text-center font-mono text-xs text-muted">
-          Site clock {formatOffset(offset)}{ownOffset === null ? ' (this phone)' : ' (set by you)'}
+      <Pressable accessibilityRole="button" onPress={() => setZone(!zone)} className="min-h-12 justify-center">
+        <Text className="text-center font-sans text-xs text-muted">
+          Time zone: {formatOffset(offset)} {ownOffset === null ? '(same as this phone)' : '(set by you)'} · <Text className="text-accent">{zone ? 'Close' : 'Change'}</Text>
         </Text>
-        <Step label="+15" onPress={() => setOwnOffset(Math.min(840, offset + 15))} />
-        {ownOffset === null ? null : <Step label="Reset" onPress={() => setOwnOffset(null)} />}
-      </View>
+      </Pressable>
+      {zone ? (
+        <View className="mb-3">
+          <Text className="mb-2 font-sans text-xs text-muted">Change this only if the site is in another time zone.</Text>
+          <Row>
+            <Step label="−1 hour" onPress={() => setOwnOffset(Math.max(-720, offset - 60))} />
+            <Step label="−15 min" onPress={() => setOwnOffset(Math.max(-720, offset - 15))} />
+            <Step label="+15 min" onPress={() => setOwnOffset(Math.min(840, offset + 15))} />
+            <Step label="+1 hour" onPress={() => setOwnOffset(Math.min(840, offset + 60))} />
+            {ownOffset === null ? null : <Step label="Use this phone's" onPress={() => setOwnOffset(null)} />}
+          </Row>
+        </View>
+      ) : null}
       {clockDoubt(place.lng, offset) ? (
-        <Banner text="This clock does not fit the site's longitude. Set the site clock to the site's own time zone, or the sun will be wrong." />
+        <Banner text="This time zone does not fit the site's location, so the sun will be wrong. Tap to change it." onPress={() => setZone(true)} />
       ) : null}
 
       <Button
-        label="See it through the camera"
+        label="See the sun path on camera"
         onPress={() => router.push({ pathname: '/sun/camera', params: { lat: place.lat, lng: place.lng, date: when.date, time: when.time, offset } })}
       />
       <View className="my-4">
@@ -162,6 +173,7 @@ export default function Sun() {
       </View>
       <Button label="Save diagram to project" onPress={save} />
 
+      {sun.snapshots(project.id).length ? <Text className="mt-5 font-mono text-xs uppercase text-muted">Saved diagrams</Text> : null}
       {sun.snapshots(project.id).map((s) => (
         <View key={s.id} className="mt-4">
           <Card>

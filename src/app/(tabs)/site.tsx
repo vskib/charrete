@@ -5,6 +5,7 @@ import { Alert, Image, Text, View } from 'react-native';
 import { useApp } from '../../core/app';
 import { setMeta } from '../../core/db/meta';
 import { attempt, Button, Card, Heading, Row, Screen } from '../../core/ui';
+import { words } from '../../core/ui/words';
 import { deviceLocation, pickImage } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
 import { SiteMap } from '../../site/ui/SiteMap';
@@ -57,7 +58,7 @@ export default function Site() {
 
   return (
     <Screen>
-      <Heading eyebrow="Site journal" title="Site" note={all.length ? `${all.length} entries` : 'Record what you notice on site.'} />
+      <Heading eyebrow="Site journal" title="Site" note={all.length ? `${all.length} ${all.length === 1 ? 'entry' : 'entries'} from your site visits.` : 'Add a photo, voice note, written note or sketch of what you notice on site.'} />
       <Row>
         <Button label="Photo" onPress={() => chooseSource('PHOTO')} />
         <Button label="Voice" onPress={() => router.push({ pathname: '/site/record', params: { projectId: project.id } })} />
@@ -65,12 +66,18 @@ export default function Site() {
         <Button label="Sketch" onPress={() => chooseSource('SKETCH')} />
       </Row>
 
-      <View className="my-3 flex-row flex-wrap gap-2">
-        <TagChip tag={view === 'list' ? 'Show map' : 'Show list'} selected={false} onPress={() => setView(view === 'list' ? 'map' : 'list')} />
-        {tags.map((t) => (
-          <TagChip key={t} tag={t} selected={t === active} onPress={() => setTag(t === active ? null : t)} />
-        ))}
-      </View>
+      <Button kind="ghost" label={view === 'list' ? 'Show on a map' : 'Show as a list'} onPress={() => setView(view === 'list' ? 'map' : 'list')} />
+      {tags.length ? (
+        <View className="mt-4">
+          <Text className="mb-1 font-mono text-xs uppercase text-muted">Show only</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {tags.map((t) => (
+              <TagChip key={t} tag={t} selected={t === active} onPress={() => setTag(t === active ? null : t)} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      <View className="h-4" />
 
       {view === 'map' ? (
         <SiteMap entries={entries} />
@@ -83,12 +90,12 @@ export default function Site() {
               ) : null}
               <View className="flex-1">
                 <Text className="font-mono text-xs text-muted">
-                  {e.type} · {new Date(e.createdAt).toLocaleString()}
+                  {words(e.type)} · {new Date(e.createdAt).toLocaleString()}
                 </Text>
                 <Text numberOfLines={2} className="font-sans text-ink">{e.note || 'No note yet'}</Text>
                 <Text className="font-mono text-xs text-accent">
-                  {e.tags.join(' · ') || 'untagged'}
-                  {e.lat === null ? ' · no place' : ''}
+                  {e.tags.join(' · ') || 'No theme'}
+                  {e.lat === null ? ' · no location' : ''}
                 </Text>
               </View>
             </View>
@@ -96,7 +103,7 @@ export default function Site() {
         ))
       )}
       {all.length ? (
-        <Button kind="ghost" label="Export site sheet" onPress={() => router.push({ pathname: '/site/sheet', params: { projectId: project.id } })} />
+        <Button kind="ghost" label="Make a site analysis sheet" onPress={() => router.push({ pathname: '/site/sheet', params: { projectId: project.id } })} />
       ) : null}
     </Screen>
   );

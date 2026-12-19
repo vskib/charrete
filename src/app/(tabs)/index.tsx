@@ -14,7 +14,7 @@ export default function Projects() {
       <Heading
         eyebrow="Studio workspace"
         title="Projects"
-        note={projects.length ? `Your studio work, in one place. ${projects.length} active.` : 'Start with your current studio project.'}
+        note={projects.length ? 'Tap a project to see its plates and deadlines.' : 'Start by adding the studio project you are working on now.'}
       />
       {projects.map((p, i) => {
         const open = repo.submissions(p.id).filter((s) => s.completedAt === null);
@@ -30,7 +30,7 @@ export default function Projects() {
             }}>
             <Drawing variant={i} />
             <Text className="absolute left-3 top-2 bg-card px-2 font-mono text-xs text-muted">PRJ-{String(i + 1).padStart(2, '0')}</Text>
-            {p.id === project?.id ? <Text className="absolute right-3 top-2 bg-card px-2 font-mono text-xs text-accent">SELECTED</Text> : null}
+            {p.id === project?.id ? <Text className="absolute right-3 top-2 bg-card px-2 font-mono text-xs text-accent">Current</Text> : null}
             <View className="p-3">
               <View className="flex-row items-center gap-3">
                 <View className="flex-1">
@@ -49,8 +49,8 @@ export default function Projects() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/project-form', params: { id: p.id } })}
-                className="min-h-10 justify-center self-end">
-                <Text className="font-mono text-xs uppercase text-muted">Edit</Text>
+                className="min-h-12 justify-center self-end">
+                <Text className="font-sansmed text-accent">Edit project</Text>
               </Pressable>
             </View>
           </Card>

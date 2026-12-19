@@ -2,6 +2,7 @@ import { forwardRef, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polyline, Text as Label } from 'react-native-svg';
 import { colors } from '../../core/ui';
+import { compassName } from '../domain/overlay';
 import { shadow, sunPosition, type SunPosition } from '../domain/solar';
 import { dayPath, formatOffset, hourlyShadows, riseAndSet, seasonDate, toUtc, type Season } from '../domain/study';
 
@@ -92,8 +93,8 @@ export const SunDiagram = forwardRef<ComponentRef<typeof View>, { study: Study; 
         </Plan>
         <Text className="font-sans text-sm text-ink">
           {cast
-            ? `At ${time} the shadow points to ${Math.round(cast.bearing) % 360}° and is ${cast.lengthPerHeight.toFixed(2)} times the height (H) of the object.`
-            : `At ${time} the sun is down, so there is no shadow.`}
+            ? `At ${time}, shadows point ${compassName(cast.bearing)} (${Math.round(cast.bearing) % 360}°) and are ${cast.lengthPerHeight.toFixed(1)} times as long as the object is tall.`
+            : `At ${time} the sun is down, so there are no shadows.`}
         </Text>
 
         <Text className="mt-4 border-b border-accent font-mono text-xs uppercase text-accent">Sun path</Text>
@@ -122,10 +123,12 @@ export const SunDiagram = forwardRef<ComponentRef<typeof View>, { study: Study; 
           {cast ? <Circle cx={sky(sun).x} cy={sky(sun).y} r={6} fill={colors.accent} /> : null}
         </Plan>
         <Text className="font-sans text-sm text-ink">
-          Sun at {Math.round(sun.azimuth) % 360}°, {sun.altitude.toFixed(1)}° {sun.altitude >= 0 ? 'above' : '(below)'} the horizon.
+          {sun.altitude > 0
+            ? `At ${time}, the sun is in the ${compassName(sun.azimuth)} (${Math.round(sun.azimuth) % 360}°), ${Math.round(sun.altitude)}° above the horizon.`
+            : `At ${time}, the sun is below the horizon.`}
         </Text>
         <Text className="mt-2 font-sans text-xs text-muted">
-          North is true north. Bearings are clockwise from north. Shadows are for an upright object on level ground. Calculated, without surrounding buildings or terrain.
+          How to read it: the numbers along the lines are hours. In the shadow plan, 1H is a shadow as long as the object is tall, 2H is twice that. In the sun path, the outer ring is the horizon and the centre is straight up. North is true north. Shadows are for an upright object on level ground; nearby buildings and hills are not included.
         </Text>
       </View>
     );

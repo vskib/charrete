@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useApp } from '../core/app';
 import { attempt, Button, confirm, Field, Screen } from '../core/ui';
@@ -21,9 +21,10 @@ export default function ProjectForm() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ title: existing ? 'Edit project' : 'New project' }} />
       <Field label="Project name" value={name} onChangeText={setName} placeholder="Studio 3: Community Library" />
       <Field label="Subject" value={subject} onChangeText={setSubject} placeholder="Architectural Design 3" />
-      <Field label="Site location (optional)" value={location} onChangeText={setLocation} placeholder="Naga City, Philippines" />
+      <Field label="Site address or town (optional)" value={location} onChangeText={setLocation} placeholder="Naga City, Philippines" />
       <Button label="Save project" onPress={save} />
       {existing ? (
         <Button

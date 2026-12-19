@@ -13,12 +13,12 @@ export function summarize(repo: Repo, s: Submission, now: number) {
   const p = printDeadline(s.dueAt, s.printLeadHours);
   const countdown =
     state === 'SUBMITTED'
-      ? 'submitted'
+      ? 'Submitted'
       : state === 'OVERDUE'
-        ? 'overdue'
+        ? 'Overdue'
         : now < p
-          ? `${formatCountdown(p - now)} to print`
-          : `${formatCountdown(s.dueAt - now)} to due`;
+          ? `Print in ${formatCountdown(p - now)}`
+          : `Due in ${formatCountdown(s.dueAt - now)}`;
   return { plates, done: plates.filter((x) => x.status === 'DONE').length, state, countdown };
 }
 
@@ -27,7 +27,7 @@ export function CountdownRow({ title, countdown, atRisk }: { title: string; coun
     <View className="mt-2 flex-row flex-wrap items-center gap-2 border-t border-line pt-2">
       <Clock size={14} color={colors.muted} />
       <Text numberOfLines={1} className="min-w-24 flex-1 font-sans text-muted">{title}</Text>
-      {atRisk ? <Text className="font-mono text-xs text-accent">AT RISK</Text> : null}
+      {atRisk ? <Text className="font-mono text-xs text-accent">At risk</Text> : null}
       <Text className="font-mono text-xs text-accent">{countdown}</Text>
       <ArrowRight size={14} color={colors.ink} />
     </View>

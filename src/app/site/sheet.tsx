@@ -49,7 +49,7 @@ function Page({ title, place, groups, number, total, width }: { title: string; p
           </View>
         ))}
       </View>
-      <Button label={`Share sheet ${number}`} onPress={share} />
+      <Button label={total > 1 ? `Share sheet ${number} of ${total}` : 'Share sheet'} onPress={share} />
     </View>
   );
 }
@@ -66,7 +66,7 @@ export default function Sheet() {
   if (!project || !pages.length) {
     return (
       <Screen>
-        <Heading eyebrow="Site sheet" title="Nothing to export" note="Add a site entry first." />
+        <Heading eyebrow="Site sheet" title="Nothing to show yet" note="Add a site entry first." />
       </Screen>
     );
   }

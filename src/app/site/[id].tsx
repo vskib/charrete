@@ -1,15 +1,17 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useApp } from '../../core/app';
 import { attempt, Button, confirm, Field, Heading, Screen, useContentWidth } from '../../core/ui';
+import { words } from '../../core/ui/words';
 import { deviceLocation } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
 import { parseSketch } from '../../site/domain/sketch';
 import { SketchView } from '../../site/ui/SketchView';
 import { TagPicker } from '../../site/ui/TagPicker';
+import { compassName } from '../../sun/domain/overlay';
 
 function Player({ uri }: { uri: string }) {
   const player = useAudioPlayer(uri);
@@ -63,7 +65,8 @@ export default function Entry() {
 
   return (
     <Screen>
-      <Heading eyebrow={entry.type} title={new Date(entry.createdAt).toLocaleDateString()} note={new Date(entry.createdAt).toLocaleTimeString()} />
+      <Stack.Screen options={{ title: entry.type === 'TEXT' ? 'Site note' : entry.type === 'VOICE' ? 'Voice note' : `Site ${entry.type.toLowerCase()}` }} />
+      <Heading eyebrow={words(entry.type)} title={new Date(entry.createdAt).toLocaleDateString()} note={new Date(entry.createdAt).toLocaleTimeString()} />
       {uri && entry.type === 'VOICE' ? <Player uri={uri} /> : null}
       {uri && entry.type !== 'VOICE' ? <SketchView uri={uri} items={parseSketch(entry.sketch)} width={width} /> : null}
       {uri && entry.type === 'SKETCH' ? <Button kind="ghost" label="Edit sketch" onPress={() => router.push(`/site/sketch/${id}`)} /> : null}
@@ -74,8 +77,8 @@ export default function Entry() {
       </View>
 
       <Text className="font-mono text-xs text-muted">
-        {entry.lat === null ? 'No place recorded' : `${entry.lat.toFixed(5)}, ${entry.lng!.toFixed(5)}`}
-        {entry.heading === null ? '' : ` · facing ${Math.round(entry.heading)}°`}
+        {entry.lat === null ? 'No location saved' : `${entry.lat.toFixed(5)}, ${entry.lng!.toFixed(5)}`}
+        {entry.heading === null ? '' : ` · facing ${compassName(entry.heading)}`}
       </Text>
       {entry.lat === null ? <Button kind="ghost" label="Add my current location" onPress={locate} /> : null}
 

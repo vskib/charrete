@@ -11,7 +11,7 @@ import { getMeta, setMeta } from '../core/db/meta';
 import { attempt, Button, confirm, Field, Screen } from '../core/ui';
 import { openExactAlarmSettings, requestNotifications, scheduleTestReminder } from '../plates/reminders/expoPort';
 
-const Section = ({ title }: { title: string }) => <Text className="mb-1 mt-5 font-mono text-xs uppercase text-muted">{title}</Text>;
+const Section = ({ title }: { title: string }) => <Text className="mb-2 mt-6 border-b border-line pb-1 font-sansbold text-xl text-ink">{title}</Text>;
 const Line = ({ children }: { children: ReactNode }) => <Text className="font-sans text-ink">{children}</Text>;
 const Note = ({ children }: { children: ReactNode }) => <Text className="mt-1 font-sans text-muted">{children}</Text>;
 
@@ -105,7 +105,7 @@ export default function Settings() {
     <Screen>
       <Section title="Reminders" />
       <Line>Notifications: {permissions.notifications ? 'on' : 'OFF'}</Line>
-      <Line>Exact alarms: {permissions.exactAlarms ? 'on' : 'OFF'}</Line>
+      <Line>On-time reminders: {permissions.exactAlarms ? 'on' : 'OFF'}</Line>
       {!permissions.notifications ? (
         <Button
           label="Allow notifications"
@@ -118,10 +118,10 @@ export default function Settings() {
           }
         />
       ) : null}
-      {!permissions.exactAlarms ? <Button label="Turn on exact alarms" onPress={() => attempt(openExactAlarmSettings)} /> : null}
+      {!permissions.exactAlarms ? <Button label="Turn on on-time reminders" onPress={() => attempt(openExactAlarmSettings)} /> : null}
       <Button
         kind="ghost"
-        label="Test reminder in 2 minutes"
+        label="Send a test reminder in 2 minutes"
         onPress={() =>
           attempt(async () => {
             await scheduleTestReminder();
@@ -130,13 +130,13 @@ export default function Settings() {
         }
       />
       <Button kind="ghost" label="Battery settings" onPress={() => attempt(() => Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'))} />
-      <Note>A reminder that falls due while the phone is off is not delivered. Some phones also delay alarms to save battery.</Note>
+      <Note>If reminders come late, open battery settings and let Charrette run without limits. Reminders are missed while the phone is off.</Note>
 
       <Section title="Backup file" />
-      <Line>Last export: {lastExport ? new Date(Number(lastExport)).toLocaleString() : 'never'}</Line>
-      <Note>Includes photos. Not encrypted: keep it somewhere private. Uninstalling the app deletes your data.</Note>
-      <Button label="Export backup" onPress={exportData} />
-      <Button kind="ghost" label="Restore from file" onPress={pickBackup} />
+      <Line>Last saved: {lastExport ? new Date(Number(lastExport)).toLocaleString() : 'never'}</Line>
+      <Note>Saves everything, including photos, to one file. It is not encrypted, so keep it somewhere private. Do this often: uninstalling the app deletes your work.</Note>
+      <Button label="Save a backup file" onPress={exportData} />
+      <Button kind="ghost" label="Restore from a backup file" onPress={pickBackup} />
       {deps.files.exists(SAFETY_BACKUP) ? (
         <Button
           kind="ghost"
@@ -147,18 +147,19 @@ export default function Settings() {
 
       <Section title="Cloud backup (optional)" />
       {!port ? (
-        <Line>Not set up in this build.</Line>
+        <Line>Not available in this version.</Line>
       ) : !session ? (
         <View>
-          <Note>Backs up text only, never photos or coordinates.</Note>
+          <Note>You do not need an account to use Charrette. It only keeps an online copy of your text: projects, deadlines, plates, checklists and written site notes. Photos, voice notes, sketches, sun diagrams and map locations are not included.</Note>
+          <View className="h-3" />
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+          <Field label="Password" hint="Keep it safe: the app cannot reset a forgotten password yet." value={password} onChangeText={setPassword} secureTextEntry />
           <Button label="Sign in" onPress={() => signIn(false)} />
           <Button kind="ghost" label="Create account" onPress={() => signIn(true)} />
         </View>
       ) : (
         <View>
-          <Line>{session.user.email}</Line>
+          <Line>Signed in as {session.user.email}</Line>
           <Line>Last cloud backup: {last ? new Date(last.at).toLocaleString() : 'never'}</Line>
           <Button label="Back up now" onPress={() => backUpNow()} />
           <Button kind="ghost" label="Restore from cloud" onPress={restoreCloud} />

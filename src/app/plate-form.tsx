@@ -1,5 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Text } from 'react-native';
 import { useApp } from '../core/app';
 import { PLATE_TYPES, SHEET_SIZES, type PlateType } from '../core/models';
 import { attempt, Button, Chips, Field, Screen } from '../core/ui';
@@ -22,11 +23,13 @@ export default function PlateForm() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ title: existing ? 'Edit plate' : 'New plate' }} />
       <Field label="Plate name" value={name} onChangeText={setName} placeholder="Site development plan" />
       <Chips label="Sheet size" options={SHEET_SIZES} value={sheetSize} onChange={setSheetSize} />
-      <Field label="Or custom size" value={sheetSize} onChangeText={setSheetSize} />
+      <Field label="Or type another size" value={sheetSize} onChangeText={setSheetSize} />
       <Field label="Scale" value={scale} onChangeText={setScale} />
-      <Chips label="Type" options={PLATE_TYPES} value={type} onChange={setType} />
+      <Chips label="Kind of drawing" options={PLATE_TYPES} value={type} onChange={setType} />
+      <Text className="font-sans text-xs text-muted">A site analysis plate also checks for site entries and a sun diagram.</Text>
       <Button label="Save plate" onPress={save} />
     </Screen>
   );

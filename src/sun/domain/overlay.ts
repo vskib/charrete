@@ -50,3 +50,14 @@ export function previewSize(width: number, height: number, upright: boolean): { 
 
 /** Left edge of a label beside a point, moved to the other side near the right edge. */
 export const labelX = (x: number, labelWidth: number, width: number) => (x + 10 + labelWidth > width ? x - 10 - labelWidth : x + 10);
+
+const DIRECTIONS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+export const compassName = (azimuth: number) => DIRECTIONS[Math.round(azimuth / 45) % 8];
+
+/** What to do with the phone when the sun is not in the picture. */
+export function guide(look: SunPosition, sun: SunPosition): string {
+  if (look.altitude < -45) return 'Hold the phone up, as if taking a photo.';
+  const turn = ((sun.azimuth - look.azimuth + 540) % 360) - 180;
+  if (Math.abs(turn) > 25) return `Turn ${turn > 0 ? 'right' : 'left'} to find the sun.`;
+  return `Tilt ${sun.altitude > look.altitude ? 'up' : 'down'} to find the sun.`;
+}

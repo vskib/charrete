@@ -19,7 +19,7 @@ function Header() {
         <View className="h-9 w-9 items-center justify-center rounded bg-accent">
           <Compass size={18} color="white" />
         </View>
-        <Text className="flex-1 font-sansbold text-xl text-ink">Charrette</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 font-sansbold text-xl text-ink">Charrette</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={openSettings} className="min-h-12 flex-row items-center gap-2 rounded-md border border-line bg-card px-3 active:opacity-70">
           <SlidersHorizontal size={16} color={colors.ink} />
           <Text maxFontSizeMultiplier={1.3} className="font-sansmed text-ink">Settings</Text>
@@ -32,7 +32,7 @@ function Header() {
             <Text className="font-sans text-xs text-muted">Current project</Text>
             <Text numberOfLines={1} className="font-sansmed text-ink">{project.name}</Text>
           </View>
-          <Text className="font-sansmed text-accent">Change</Text>
+          <Text maxFontSizeMultiplier={1.3} className="font-sansmed text-accent">Change</Text>
           <ChevronDown size={16} color={colors.muted} />
         </Pressable>
       ) : null}

@@ -53,7 +53,8 @@
     "start": "expo start",
     "android": "expo run:android",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:apk": "node scripts/check-permissions.js"
   },
   "private": true
 }

@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { createRepo, type Repo } from '../plates/data/repo';
+import { createSiteRepo } from '../site/data/repo';
 import { expoPort, reminderPermissions, setUpChannel, type ReminderPermissions } from '../plates/reminders/expoPort';
 import { createReconciler } from '../plates/reminders/reconcile';
 import type { BackupDeps } from './backup/archive';
@@ -26,7 +27,11 @@ function start() {
   migrate(db);
   const deps: BackupDeps = { db, files: expoFiles, sha256, newId: () => Crypto.randomUUID(), now: () => Date.now() };
   const repo = createRepo(deps);
-  return { db, deps, repo, reconcile: createReconciler(db, repo, expoPort, deps.now) };
+  const site = createSiteRepo(deps);
+  /** Saves a captured or picked image as a site entry. */
+  const savePhotoEntry = (projectId: string, type: 'PHOTO' | 'SKETCH', uri: string) =>
+    site.addEntry({ projectId, type, note: '', tags: [], media: { bytes: new File(uri).bytesSync(), extension: uri.split('.').pop() ?? 'jpg' } });
+  return { db, deps, repo, site, savePhotoEntry, reconcile: createReconciler(db, repo, expoPort, deps.now) };
 }
 
 /** Saves a picked or captured image into private storage. */
@@ -121,6 +126,12 @@ function Running({ core, children }: { core: ReturnType<typeof start>; children:
         redraw();
       }
       setMeta(core.db, 'pendingPhotoPlate', null);
+      const pendingSite = JSON.parse(getMeta(core.db, 'pendingSitePhoto') ?? 'null');
+      if (pendingSite && pending && 'assets' in pending && pending.assets?.[0] && core.repo.project(pendingSite.projectId)) {
+        core.savePhotoEntry(pendingSite.projectId, pendingSite.type, pending.assets[0].uri);
+        redraw();
+      }
+      setMeta(core.db, 'pendingSitePhoto', null);
     });
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));

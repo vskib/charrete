@@ -2,7 +2,7 @@
   "expo": {
     "name": "Charrette",
     "slug": "charrette",
-    "version": "0.4.2",
+    "version": "0.4.3",
     "scheme": "charrette",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -48,7 +48,7 @@
         "me.everything.badger.permission.BADGE_COUNT_READ",
         "me.everything.badger.permission.BADGE_COUNT_WRITE"
       ],
-      "versionCode": 8
+      "versionCode": 9
     },
     "plugins": [
       "expo-router",

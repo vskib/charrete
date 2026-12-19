@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Check, ChevronDown, Compass, FileText, FolderOpen, MapPin, Plus, SlidersHorizontal, Sun } from 'lucide-react-native';
+import { Check, ChevronDown, FileText, FolderOpen, MapPin, Plus, SlidersHorizontal, Sun } from 'lucide-react-native';
+import { Logo } from '../../core/ui/Logo';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,9 +17,7 @@ function Header() {
   return (
     <View className="bg-paper" style={{ paddingTop: top + 8, paddingLeft: left + 16, paddingRight: right + 16 }}>
       <View className="flex-row items-center gap-3 border-b border-line pb-2">
-        <View className="h-9 w-9 items-center justify-center rounded bg-accent">
-          <Compass size={18} color="white" />
-        </View>
+        <Logo size={36} />
         <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="flex-1 font-sansbold text-xl text-ink">Charrette</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={openSettings} className="min-h-12 flex-row items-center gap-2 rounded-md border border-line bg-card px-3 active:opacity-70">
           <SlidersHorizontal size={16} color={colors.ink} />

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 /** Same size and place as the system's opening screen (app.json), so one turns into the other. */
-const TILE = 96;
+const LOGO = 120;
 
 /** The end of the opening screen: the name appears, then it fades. The app loads underneath. */
 export function Opening() {
@@ -32,9 +32,9 @@ export function Opening() {
   if (done) return null;
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: leave, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F6F4EE' }]}>
-      <Animated.Image source={require('../../../assets/splash-icon.png')} style={{ width: TILE, height: TILE }} />
-      {/* Placed below the tile without moving it from the centre. */}
-      <View className="absolute inset-x-0 items-center" style={{ top: '50%', paddingTop: TILE / 2 + 20 }}>
+      <Animated.Image source={require('../../../assets/splash-icon.png')} style={{ width: LOGO, height: LOGO }} />
+      {/* Placed below the logo without moving it from the centre. */}
+      <View className="absolute inset-x-0 items-center" style={{ top: '50%', paddingTop: LOGO / 2 + 20 }}>
         <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
           <Text maxFontSizeMultiplier={1.2} className="text-center font-sansbold text-3xl text-ink">Charrette</Text>
         </Animated.View>

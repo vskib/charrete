@@ -114,5 +114,4 @@ src/site/      site entries, map, sketch, sheet
 src/sun/       sun position, shadow diagram, camera overlay
 modules/       small native module for the compass and lens
 supabase/      cloud schema and security tests
-docs/          phase plans
 ```

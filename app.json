@@ -48,7 +48,8 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withShortObjectPaths"
     ]
   }
 }

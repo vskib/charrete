@@ -48,3 +48,6 @@ yarn-error.*
 keystore.properties
 
 *.log
+
+# local module build output
+/modules/*/android/build/

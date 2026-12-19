@@ -76,16 +76,33 @@ Phase 2 (SiteWalk):
 | 17 | Export site sheet with more than 8 entries, share each sheet | Every entry appears once; nothing is cut off |
 | 18 | Open a Site Analysis plate before and after adding an entry | "Site entries present" ticks by itself |
 
+Phase 3 (SunSite):
+
+| # | Test | Expected |
+|---|---|---|
+| 19 | Sun tab: Use my location (deny once, then type coordinates instead) | Both ways set the site position |
+| 20 | Tap each preset | June and December paths differ; the December solstice shows December 22 in the Philippines in 2026 |
+| 21 | Save diagram to project, open its Site Analysis plate | "Sun diagram present" ticks by itself; deleting the last diagram unticks it |
+| 22 | Force-stop and reopen; then export a backup and restore it | Saved diagrams are still there |
+| 23 | Airplane mode: change date and time, save a diagram, open the camera view | Everything works |
+| 24 | See it through the camera: deny the camera, then allow it | A plain explanation first; no crash |
+| 25 | **Field check.** Outdoors, away from cars and steel, stand something upright on level ground. Tap Now. Compare the diagram's shadow bearing and length with the real shadow, lining up north with a map, not the phone's compass | Bearing within a few degrees; length close to the stated multiple of the height |
+| 26 | **Camera check.** Same place: move the phone in a figure 8, tap Now, open the camera view and aim so the sun is just hidden behind a roof edge or post | The orange disc sits near the real sun. Write down how far off it is. Do not look at the sun directly |
+| 27 | Hold the phone near a car or steel | A warning about metal or magnets, or the path is hidden |
+
 ## Known limits
 
 - A reminder due while the phone is off is not delivered.
 - Force Stop or revoking exact alarms cancels reminders until the app is opened.
 - A time-zone change is corrected the next time the app is opened.
 - Some phone makers' battery managers delay or block alarms.
-- Cloud backup holds text only: no photos, voice, sketches or coordinates. Use the export file for those.
+- Cloud backup holds text only: no photos, voice, sketches, sun diagrams or coordinates. Use the export file for those.
 - Offline maps cover only areas you saved, up to 500 tiles each.
 - A voice recording is lost if the app is killed while recording.
 - The export file is not encrypted.
+- The sun path over the camera is only as good as the phone's compass, which is often several degrees off.
+- Sun diagrams ignore nearby buildings, trees and hills.
+- The app warns about a wrong site clock only when it is over 3 hours out.
 
 ## Layout
 
@@ -94,6 +111,8 @@ src/app/       screens (Expo Router)
 src/core/      database, files, backup, cloud, shared UI
 src/plates/    repository, reminder and risk rules, scheduling
 src/site/      site entries, map, sketch, sheet
+src/sun/       sun position, shadow diagram, camera overlay
+modules/       small native module for the compass and lens
 supabase/      cloud schema and security tests
 docs/          phase plans
 ```

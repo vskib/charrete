@@ -1,0 +1,117 @@
+import { File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
+import { Alert, Image, Linking, Pressable, Text, View } from 'react-native';
+import { attachImage, useApp } from '../../core/app';
+import { setMeta } from '../../core/db/meta';
+import { PLATE_STATUSES, type PlateStatus } from '../../core/models';
+import { attempt, Button, CheckRow, Chips, colors, confirm, Field, Heading, Screen } from '../../core/ui';
+
+export default function PlateScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { repo, db, changed } = useApp();
+  const [label, setLabel] = useState('');
+  const plate = repo.plate(id);
+  if (!plate) {
+    return (
+      <Screen>
+        <Heading eyebrow="Plate" title="Not found" note="It may have been deleted." />
+      </Screen>
+    );
+  }
+  const items = repo.checklist(id);
+
+  const apply = (work: () => void) =>
+    attempt(() => {
+      work();
+      changed();
+    });
+
+  const setStatus = (status: PlateStatus) => {
+    const open = items.filter((i) => !i.done).length;
+    const save = () => apply(() => repo.setPlateStatus(id, status));
+    if (status === 'DONE' && open) confirm('Mark as done?', `${open} checklist item(s) are still unticked.`, 'Mark done', save);
+    else save();
+  };
+
+  const addPhoto = (source: 'camera' | 'gallery') =>
+    attempt(async () => {
+      if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+        Alert.alert('Camera is off', 'Allow the camera to photograph your plate, or choose a photo from the gallery.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open settings', onPress: () => Linking.openSettings() },
+        ]);
+        return;
+      }
+      setMeta(db, 'pendingPhotoPlate', id);
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
+      const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      if (!result.canceled) await attachImage(repo, id, result.assets[0].uri);
+      setMeta(db, 'pendingPhotoPlate', null);
+      changed();
+    });
+
+  return (
+    <Screen>
+      <Heading eyebrow={plate.type.replace(/_/g, ' ')} title={plate.name} note={`${plate.sheetSize} · ${plate.scale || 'no scale'}`} />
+      <Chips label="Status" options={PLATE_STATUSES} value={plate.status} onChange={setStatus} />
+
+      <Text className="mt-2 font-mono text-xs uppercase text-muted">Checklist</Text>
+      {items.map((item) => (
+        <CheckRow
+          key={item.id}
+          label={item.label}
+          done={item.done}
+          onToggle={() => apply(() => repo.setItemDone(item.id, !item.done))}
+          right={
+            <Pressable
+              accessibilityLabel={`Remove ${item.label}`}
+              onPress={() => apply(() => repo.removeChecklistItem(item.id))}
+              className="h-12 w-12 items-center justify-center">
+              <Trash2 size={16} color={colors.muted} />
+            </Pressable>
+          }
+        />
+      ))}
+      <View className="mt-3">
+        <Field label="New item" value={label} onChangeText={setLabel} placeholder="Contour lines" />
+        <Button
+          kind="ghost"
+          label="Add item"
+          onPress={() =>
+            apply(() => {
+              repo.addChecklistItem(id, label);
+              setLabel('');
+            })
+          }
+        />
+      </View>
+
+      <Text className="mb-2 mt-5 font-mono text-xs uppercase text-muted">Finished plate</Text>
+      {repo.attachments(id).map((a) => (
+        <Pressable
+          key={a.id}
+          accessibilityLabel="Plate photo. Long press to delete."
+          onLongPress={() => confirm('Delete this photo?', 'It will be removed from the plate.', 'Delete', () => apply(() => repo.deleteAttachment(a.id)))}>
+          <Image source={{ uri: new File(Paths.document, a.filePath).uri }} resizeMode="contain" className="mb-2 h-56 w-full rounded-md border border-line bg-card" />
+        </Pressable>
+      ))}
+      <Button label="Take photo" onPress={() => addPhoto('camera')} />
+      <Button kind="ghost" label="Choose from gallery" onPress={() => addPhoto('gallery')} />
+
+      <Button kind="ghost" label="Edit plate details" onPress={() => router.push({ pathname: '/plate-form', params: { id } })} />
+      <Button
+        kind="danger"
+        label="Delete plate"
+        onPress={() =>
+          confirm('Delete this plate?', 'Its checklist and photos will be deleted.', 'Delete', () => {
+            router.back();
+            apply(() => repo.deletePlate(id));
+          })
+        }
+      />
+    </Screen>
+  );
+}

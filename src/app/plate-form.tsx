@@ -1,0 +1,33 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { useApp } from '../core/app';
+import { PLATE_TYPES, SHEET_SIZES, type PlateType } from '../core/models';
+import { attempt, Button, Chips, Field, Screen } from '../core/ui';
+
+export default function PlateForm() {
+  const { id, submissionId } = useLocalSearchParams<{ id?: string; submissionId?: string }>();
+  const { repo, changed } = useApp();
+  const existing = id ? repo.plate(id) : undefined;
+  const [name, setName] = useState(existing?.name ?? '');
+  const [sheetSize, setSheetSize] = useState(existing?.sheetSize ?? 'A1');
+  const [scale, setScale] = useState(existing?.scale ?? '1:100');
+  const [type, setType] = useState<PlateType>(existing?.type ?? 'FLOOR_PLAN');
+
+  const save = () =>
+    attempt(() => {
+      repo.savePlate({ id: existing?.id, submissionId: existing?.submissionId ?? submissionId!, name, sheetSize, scale, type });
+      changed();
+      router.back();
+    });
+
+  return (
+    <Screen>
+      <Field label="Plate name" value={name} onChangeText={setName} placeholder="Site development plan" />
+      <Chips label="Sheet size" options={SHEET_SIZES} value={sheetSize} onChange={setSheetSize} />
+      <Field label="Or custom size" value={sheetSize} onChangeText={setSheetSize} />
+      <Field label="Scale" value={scale} onChangeText={setScale} />
+      <Chips label="Type" options={PLATE_TYPES} value={type} onChange={setType} />
+      <Button label="Save plate" onPress={save} />
+    </Screen>
+  );
+}

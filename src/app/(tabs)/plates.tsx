@@ -1,0 +1,42 @@
+import { router } from 'expo-router';
+import { Text, View } from 'react-native';
+import { useApp } from '../../core/app';
+import { Button, Card, Heading, ProgressRing, Screen, useNow } from '../../core/ui';
+import { CountdownRow, summarize } from '../../plates/ui/SubmissionSummary';
+
+export default function Plates() {
+  const { repo, project } = useApp();
+  const now = useNow();
+  if (!project) {
+    return (
+      <Screen>
+        <Heading eyebrow="Plate pack" title="Plates" note="Create a project first." />
+        <Button label="+ New project" onPress={() => router.push('/project-form')} />
+      </Screen>
+    );
+  }
+  const submissions = repo.submissions(project.id);
+  return (
+    <Screen>
+      <Heading eyebrow="Plate pack" title="Submissions" note={submissions.length ? undefined : 'Add your next deadline.'} />
+      {submissions.map((s) => {
+        const info = summarize(repo, s, now);
+        return (
+          <Card key={s.id} onPress={() => router.push(`/submission/${s.id}`)}>
+            <View className="p-3">
+              <View className="flex-row items-center gap-3">
+                <View className="flex-1">
+                  <Text className="font-sansbold text-lg text-ink">{s.title}</Text>
+                  <Text className="font-sans text-muted">Due {new Date(s.dueAt).toLocaleString()}</Text>
+                </View>
+                <ProgressRing done={info.done} total={info.plates.length} />
+              </View>
+              <CountdownRow title={`${s.printLeadHours} h print lead`} countdown={info.countdown} atRisk={info.state === 'AT_RISK'} />
+            </View>
+          </Card>
+        );
+      })}
+      <Button label="+ New submission" onPress={() => router.push({ pathname: '/submission-form', params: { projectId: project.id } })} />
+    </Screen>
+  );
+}

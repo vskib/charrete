@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
+    "@types/node": "^22.20.8",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "^58.0.31",
     "fflate": "^0.8.4",

@@ -15,8 +15,8 @@ module.exports = {
       },
       fontFamily: {
         sans: ['SpaceGrotesk_400Regular'],
-        medium: ['SpaceGrotesk_500Medium'],
-        bold: ['SpaceGrotesk_700Bold'],
+        sansmed: ['SpaceGrotesk_500Medium'],
+        sansbold: ['SpaceGrotesk_700Bold'],
         mono: ['SpaceMono_400Regular'],
       },
     },

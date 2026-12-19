@@ -7,12 +7,12 @@ import { migrate, SCHEMA_VERSION } from './schema';
 const tables = (db: ReturnType<typeof nodeDb>) =>
   db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").map((r) => r.name);
 
-test('builds schema version 2 from an empty database', () => {
+test('builds schema version 3 from an empty database', () => {
   const db = nodeDb();
   migrate(db);
-  expect(SCHEMA_VERSION).toBe(2);
-  expect(db.all('PRAGMA user_version')).toEqual([{ user_version: 2 }]);
-  expect(tables(db)).toEqual(['checklist_item', 'meta', 'plate', 'plate_attachment', 'print_now_notice', 'project', 'site_entry', 'submission']);
+  expect(SCHEMA_VERSION).toBe(3);
+  expect(db.all('PRAGMA user_version')).toEqual([{ user_version: 3 }]);
+  expect(tables(db)).toEqual(['checklist_item', 'meta', 'plate', 'plate_attachment', 'print_now_notice', 'project', 'site_entry', 'submission', 'sun_snapshot']);
   expect(db.all('PRAGMA foreign_keys')).toEqual([{ foreign_keys: 1 }]);
   expect(db.all('PRAGMA foreign_key_check')).toEqual([]);
 });

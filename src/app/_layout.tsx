@@ -44,6 +44,7 @@ export default function Layout() {
         <Stack.Screen name="site/record" options={{ title: 'Voice note' }} />
         <Stack.Screen name="site/sketch/[id]" options={{ title: 'Sketch', gestureEnabled: false }} />
         <Stack.Screen name="site/sheet" options={{ title: 'Site sheet' }} />
+        <Stack.Screen name="sun/camera" options={{ title: 'Sun path' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </AppProvider>

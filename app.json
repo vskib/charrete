@@ -2,7 +2,7 @@
   "expo": {
     "name": "Charrette",
     "slug": "charrette",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "scheme": "charrette",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -49,7 +49,7 @@
         "me.everything.badger.permission.BADGE_COUNT_READ",
         "me.everything.badger.permission.BADGE_COUNT_WRITE"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "plugins": [
       "expo-router",
@@ -76,7 +76,16 @@
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Charrette uses the camera when you photograph plates and your site, and to show the sun path.",
+          "barcodeScannerEnabled": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "./plugins/withoutDocumentScanner"
     ]
   }
 }

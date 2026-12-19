@@ -56,7 +56,7 @@ test('the site item follows the plate type', () => {
   expect(siteItem(t, plate)).toBeUndefined();
   t.repo.savePlate({ ...base, type: 'SITE_ANALYSIS' });
   t.repo.savePlate({ ...base, type: 'SITE_ANALYSIS' });
-  expect(t.repo.checklist(plate).filter((i) => i.systemKey)).toHaveLength(1);
+  expect(t.repo.checklist(plate).filter((i) => i.systemKey === 'SITE_ENTRIES')).toHaveLength(1);
 });
 
 test('entries keep media, tags and place, newest first, and filter by tag', () => {
@@ -104,6 +104,7 @@ test('migrating filled version 1 data keeps it and adds the site item unticked',
   expect(t.repo.checklist('pl').map((i) => [i.label, i.done, i.systemKey])).toEqual([
     ['Scale', true, null],
     ['Site entries present', false, 'SITE_ENTRIES'],
+    ['Sun diagram present', false, 'SUN_DIAGRAM'],
   ]);
   expect(t.repo.checklist('pl').at(-1)!.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   expect(t.repo.checklist('pl2')).toEqual([]);

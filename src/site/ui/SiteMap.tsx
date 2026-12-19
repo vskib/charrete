@@ -10,7 +10,7 @@ const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const NAGA: [number, number] = [123.19, 13.62];
 
 // The tile provider asks apps to identify themselves.
-TransformRequestManager.addHeader({ name: 'User-Agent', value: 'Charrette/0.2 (studio site journal for Android)' });
+TransformRequestManager.addHeader({ name: 'User-Agent', value: 'Charrette/0.3 (studio site journal for Android)' });
 
 export function SiteMap({ entries }: { entries: SiteEntry[] }) {
   const map = useRef<MapRef>(null);

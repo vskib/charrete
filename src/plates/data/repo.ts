@@ -7,6 +7,9 @@ import type { Attachment, ChecklistItem, Plate, PlateStatus, PlateType, Project,
 
 export const DEFAULT_CHECKLIST = ['Scale', 'North arrow', 'Legend', 'Title block', 'Name', 'Sheet size'] as const;
 
+/** Items on SITE_ANALYSIS plates that the app ticks from project data. */
+const SYSTEM_ITEMS = [['SITE_ENTRIES', 'Site entries present'], ['SUN_DIAGRAM', 'Sun diagram present']] as const;
+
 export type RepoDeps = { db: Db; files: FileStore; newId: () => string; now: () => number };
 export type Repo = ReturnType<typeof createRepo>;
 
@@ -33,14 +36,16 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
     for (const path of before) if (!after.has(path)) trashFile(files, path, now());
   }
 
-  /** Adds or removes the app-ticked item so it matches the plate's type. */
-  function syncSystemItem(plateId: string, type: PlateType) {
-    if (type !== 'SITE_ANALYSIS') {
-      db.run("DELETE FROM checklist_item WHERE plateId = ? AND systemKey = 'SITE_ENTRIES'", [plateId]);
-    } else if (!one("SELECT 1 FROM checklist_item WHERE plateId = ? AND systemKey = 'SITE_ENTRIES'", [plateId])) {
-      db.run("INSERT INTO checklist_item (id, plateId, label, done, position, systemKey) VALUES (?, ?, 'Site entries present', 0, ?, 'SITE_ENTRIES')", [
-        newId(), plateId, nextPosition('checklist_item', 'plateId', plateId),
-      ]);
+  /** Adds or removes the app-ticked items so they match the plate's type. */
+  function syncSystemItems(plateId: string, type: PlateType) {
+    for (const [key, label] of SYSTEM_ITEMS) {
+      if (type !== 'SITE_ANALYSIS') {
+        db.run('DELETE FROM checklist_item WHERE plateId = ? AND systemKey = ?', [plateId, key]);
+      } else if (!one('SELECT 1 FROM checklist_item WHERE plateId = ? AND systemKey = ?', [plateId, key])) {
+        db.run('INSERT INTO checklist_item (id, plateId, label, done, position, systemKey) VALUES (?, ?, ?, 0, ?, ?)', [
+          newId(), plateId, label, nextPosition('checklist_item', 'plateId', plateId), key,
+        ]);
+      }
     }
   }
 
@@ -94,7 +99,7 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
         const id = input.id;
         transaction(db, () => {
           db.run('UPDATE plate SET name = ?, sheetSize = ?, scale = ?, type = ? WHERE id = ?', [name, sheetSize, scale, input.type, id]);
-          syncSystemItem(id, input.type);
+          syncSystemItems(id, input.type);
         });
         return id;
       }
@@ -107,7 +112,7 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
         DEFAULT_CHECKLIST.forEach((label, position) =>
           db.run('INSERT INTO checklist_item (id, plateId, label, done, position) VALUES (?, ?, ?, 0, ?)', [newId(), id, label, position]),
         );
-        syncSystemItem(id, input.type);
+        syncSystemItems(id, input.type);
       });
       return id;
     },
@@ -122,6 +127,9 @@ export function createRepo({ db, files, newId, now }: RepoDeps) {
              CASE c.systemKey
                WHEN 'SITE_ENTRIES' THEN EXISTS (
                  SELECT 1 FROM site_entry e JOIN submission s ON s.projectId = e.projectId
+                 JOIN plate p ON p.submissionId = s.id WHERE p.id = c.plateId)
+               WHEN 'SUN_DIAGRAM' THEN EXISTS (
+                 SELECT 1 FROM sun_snapshot n JOIN submission s ON s.projectId = n.projectId
                  JOIN plate p ON p.submissionId = s.id WHERE p.id = c.plateId)
                ELSE c.done
              END AS done

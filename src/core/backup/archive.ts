@@ -33,6 +33,7 @@ const MAX_ARCHIVE_BYTES = 0xf0000000;
 const mediaPaths = (data: BackupData): string[] => [
   ...data.attachments.map((a) => a.filePath),
   ...data.siteEntries.flatMap((e) => (e.filePath ? [e.filePath] : [])),
+  ...data.sunSnapshots.map((s) => s.filePath),
 ];
 
 const entryName = (filePath: string) => `files/${filePath.split('/').pop()}`;
@@ -44,10 +45,11 @@ export async function exportBackup({ db, files, sha256, now }: BackupDeps, path:
   const all = mediaPaths(data);
   const present = all.filter((p) => files.exists(p));
   const missing = all.length - present.length;
-  // A missing file drops its photo row, but a site entry keeps its note, tags and place.
+  // A missing file drops its photo or diagram row, but a site entry keeps its note, tags and place.
   const exported: BackupData = {
     ...data,
     attachments: data.attachments.filter((a) => present.includes(a.filePath)),
+    sunSnapshots: data.sunSnapshots.filter((s) => present.includes(s.filePath)),
     siteEntries: data.siteEntries.map((e) => (e.filePath && !present.includes(e.filePath) ? { ...e, filePath: null } : e)),
   };
   const part = `${path}.part`;
@@ -154,6 +156,7 @@ export async function restoreBackup(deps: BackupDeps, path: string): Promise<voi
       incoming = {
         ...data,
         attachments: data.attachments.map((a) => ({ ...a, filePath: copyIn(a.filePath) })),
+        sunSnapshots: data.sunSnapshots.map((s) => ({ ...s, filePath: copyIn(s.filePath) })),
         siteEntries: data.siteEntries.map((e) => (e.filePath ? { ...e, filePath: copyIn(e.filePath) } : e)),
       };
       replaceAll(db, incoming);
@@ -182,6 +185,7 @@ export async function restoreData(deps: BackupDeps, data: BackupData): Promise<v
       siteLng: local.get(p.id)?.siteLng ?? null,
     })),
     attachments: current.attachments.filter((a) => plates.has(a.plateId)),
+    sunSnapshots: current.sunSnapshots.filter((s) => data.projects.some((p) => p.id === s.projectId)),
     // Text entries come from the cloud (with this phone's coordinates); media entries exist only here.
     siteEntries: [
       ...data.siteEntries.map((e) => {

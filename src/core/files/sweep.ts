@@ -4,7 +4,9 @@ import type { FileStore } from './types';
 /** Every file a row points to. A new table with files must be added here. */
 export function referencedFiles(db: Db): Set<string> {
   const rows = db.all<{ filePath: string }>(
-    'SELECT filePath FROM plate_attachment UNION SELECT filePath FROM site_entry WHERE filePath IS NOT NULL',
+    `SELECT filePath FROM plate_attachment
+     UNION SELECT filePath FROM site_entry WHERE filePath IS NOT NULL
+     UNION SELECT filePath FROM sun_snapshot`,
   );
   return new Set(rows.map((r) => r.filePath));
 }

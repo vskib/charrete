@@ -67,6 +67,21 @@ export type SiteEntry = {
   createdAt: number;
 };
 
+/** A saved shadow diagram. The date and time are the site's clock, at `utcOffsetMinutes` from UTC. */
+export type SunSnapshot = {
+  id: string;
+  projectId: string;
+  lat: number;
+  lng: number;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:MM */
+  time: string;
+  utcOffsetMinutes: number;
+  filePath: string;
+  createdAt: number;
+};
+
 export type Attachment = {
   id: string;
   plateId: string;

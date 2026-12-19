@@ -86,6 +86,28 @@ const MIGRATIONS: string[] = [
     'SITE_ENTRIES'
   FROM plate p WHERE p.type = 'SITE_ANALYSIS';
   `,
+  `
+  CREATE TABLE sun_snapshot (
+    id TEXT PRIMARY KEY NOT NULL,
+    projectId TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL,
+    utcOffsetMinutes INTEGER NOT NULL,
+    filePath TEXT NOT NULL,
+    createdAt INTEGER NOT NULL
+  );
+  CREATE INDEX sun_snapshot_project ON sun_snapshot(projectId);
+  INSERT INTO checklist_item (id, plateId, label, done, position, systemKey)
+  SELECT
+    lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-a' ||
+          substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))),
+    p.id, 'Sun diagram present', 0,
+    (SELECT COALESCE(MAX(c.position), -1) + 1 FROM checklist_item c WHERE c.plateId = p.id),
+    'SUN_DIAGRAM'
+  FROM plate p WHERE p.type = 'SITE_ANALYSIS';
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

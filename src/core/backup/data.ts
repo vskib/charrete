@@ -2,7 +2,7 @@ import { transaction } from '../db/transaction';
 import type { Db, SqlValue } from '../db/types';
 import {
   PLATE_STATUSES, PLATE_TYPES, SITE_ENTRY_TYPES,
-  type Attachment, type ChecklistItem, type Plate, type Project, type SiteEntry, type Submission,
+  type Attachment, type ChecklistItem, type Plate, type Project, type SiteEntry, type Submission, type SunSnapshot,
 } from '../models';
 
 export type BackupData = {
@@ -12,6 +12,7 @@ export type BackupData = {
   checklistItems: ChecklistItem[];
   attachments: Attachment[];
   siteEntries: SiteEntry[];
+  sunSnapshots: SunSnapshot[];
 };
 
 type Check = (v: unknown) => boolean;
@@ -23,6 +24,7 @@ const orNull = (c: Check): Check => (v) => v === null || c(v);
 const oneOf = (values: readonly string[]): Check => (v) => values.includes(v as string);
 const real: Check = (v) => Number.isFinite(v);
 const path: Check = (v) => typeof v === 'string' && /^attachments\/[0-9a-f-]+\.[a-z0-9]{1,5}$/i.test(v);
+const matches = (pattern: RegExp): Check => (v) => typeof v === 'string' && pattern.test(v);
 const texts: Check = (v) => Array.isArray(v) && v.every(text);
 
 /** Every column of every backed-up table: how to check it, and (by key order) how to insert it. */
@@ -39,6 +41,13 @@ const TABLES = {
       tags: texts, note: text, filePath: orNull(path), sketch: orNull(text), createdAt: whole,
     },
   },
+  sunSnapshots: {
+    table: 'sun_snapshot',
+    columns: {
+      id, projectId: id, lat: real, lng: real, date: matches(/^\d{4}-\d{2}-\d{2}$/), time: matches(/^\d{2}:\d{2}$/),
+      utcOffsetMinutes: Number.isSafeInteger, filePath: path, createdAt: whole,
+    },
+  },
 } satisfies Record<keyof BackupData, { table: string; columns: Record<string, Check> }>;
 
 const KEYS = Object.keys(TABLES) as (keyof BackupData)[];
@@ -48,6 +57,7 @@ const PARENTS = [
   ['checklistItems', 'plateId', 'plates'],
   ['attachments', 'plateId', 'plates'],
   ['siteEntries', 'projectId', 'projects'],
+  ['sunSnapshots', 'projectId', 'projects'],
 ] as const;
 
 export function collectData(db: Db): BackupData {
@@ -61,26 +71,32 @@ export function collectData(db: Db): BackupData {
   return out as unknown as BackupData;
 }
 
-/** Brings Phase 1 data (no site entries) up to date, mirroring the database migration. */
-function upgradeFromVersion1(source: Record<string, any>): Record<string, any> {
-  const items = (source.checklistItems as any[]).map((i) => ({ ...i, systemKey: null }));
-  const site = (source.plates as any[]).filter((p) => p?.type === 'SITE_ANALYSIS');
-  return {
-    ...source,
-    siteEntries: [],
-    checklistItems: [
-      ...items,
-      ...site.map((p) => ({
+/** Brings data from an older version up to date, mirroring the database migrations. */
+function upgrade(source: Record<string, any>): Record<string, any> {
+  if (!Array.isArray(source.checklistItems) || !Array.isArray(source.plates)) return source; // parseData reports it
+  const withItem = (items: any[], idDigit: string, label: string, systemKey: string) => [
+    ...items,
+    ...(source.plates as any[])
+      .filter((p) => p?.type === 'SITE_ANALYSIS')
+      .map((p) => ({
         // Derived from the plate id, so it is stable and unique.
-        id: `${String(p.id).slice(0, -12)}5${String(p.id).slice(-11)}`,
+        id: `${String(p.id).slice(0, -12)}${idDigit}${String(p.id).slice(-11)}`,
         plateId: p.id,
-        label: 'Site entries present',
+        label,
         done: false,
-        position: items.filter((i) => i.plateId === p.id).length,
-        systemKey: 'SITE_ENTRIES',
+        position: items.filter((i) => i?.plateId === p.id).length,
+        systemKey,
       })),
-    ],
-  };
+  ];
+  let out = source;
+  if (out.siteEntries === undefined) {
+    const items = out.checklistItems.map((i: any) => ({ ...i, systemKey: null }));
+    out = { ...out, siteEntries: [], checklistItems: withItem(items, '5', 'Site entries present', 'SITE_ENTRIES') };
+  }
+  if (out.sunSnapshots === undefined) {
+    out = { ...out, sunSnapshots: [], checklistItems: withItem(out.checklistItems, '6', 'Sun diagram present', 'SUN_DIAGRAM') };
+  }
+  return out;
 }
 
 /** Accepts only well-formed data: known columns, valid values, unique ids, no dangling references. */
@@ -88,10 +104,7 @@ export function parseData(input: unknown): BackupData {
   const fail = (why: string): never => {
     throw new Error(`The backup data is invalid (${why}).`);
   };
-  let source = (input ?? fail('empty')) as Record<string, any>;
-  if (source.siteEntries === undefined && Array.isArray(source.checklistItems) && Array.isArray(source.plates)) {
-    source = upgradeFromVersion1(source);
-  }
+  const source = upgrade((input ?? fail('empty')) as Record<string, any>);
   const out = {} as Record<string, Record<string, unknown>[]>;
   const ids = {} as Record<string, Set<unknown>>;
   for (const key of KEYS) {
@@ -138,11 +151,12 @@ export function replaceAll(db: Db, data: BackupData): void {
   });
 }
 
-/** What may leave the phone: text only. No photos, voice, sketches or coordinates. */
+/** What may leave the phone: text only. No photos, voice, sketches, diagrams or coordinates. */
 export function toCloudData(data: BackupData): BackupData {
   return {
     ...data,
     attachments: [],
+    sunSnapshots: [],
     projects: data.projects.map((p) => ({ ...p, siteLat: null, siteLng: null })),
     siteEntries: data.siteEntries
       .filter((e) => e.type === 'TEXT')

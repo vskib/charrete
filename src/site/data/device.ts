@@ -38,20 +38,26 @@ async function heading(): Promise<number | null> {
   }
 }
 
-export const deviceLocation: LocationPort = {
+/** Location with the plain explanation to show before the first system prompt. */
+export const locationWith = (title: string, message: string): LocationPort => ({
   granted: async () => (await Location.getForegroundPermissionsAsync()).granted,
   async request() {
     const before = await Location.getForegroundPermissionsAsync();
-    // After a refusal with "don't ask again", stay quiet: entries are saved without a place.
+    // After a refusal with "don't ask again", stay quiet: callers carry on without a place.
     if (!before.canAskAgain) return false;
-    const ok = await explain('Tag entries with their place', 'Charrette reads your location only when you add a site entry, so it can appear on the map. It stays on this phone.');
+    const ok = await explain(title, message);
     return ok && (await Location.requestForegroundPermissionsAsync()).granted;
   },
   async current() {
     const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     return { lat: position.coords.latitude, lng: position.coords.longitude, heading: await heading() };
   },
-};
+});
+
+export const deviceLocation = locationWith(
+  'Tag entries with their place',
+  'Charrette reads your location only when you add a site entry, so it can appear on the map. It stays on this phone.',
+);
 
 /** Opens the camera or gallery. Returns the image's URI, or null if cancelled or not allowed. */
 export async function pickImage(source: 'camera' | 'gallery'): Promise<string | null> {

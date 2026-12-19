@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState, Text, View } from 'react-native';
 import { createRepo, type Repo } from '../plates/data/repo';
 import { createSiteRepo } from '../site/data/repo';
+import { createSunRepo } from '../sun/data/repo';
 import { expoPort, reminderPermissions, setUpChannel, type ReminderPermissions } from '../plates/reminders/expoPort';
 import { createReconciler } from '../plates/reminders/reconcile';
 import type { BackupDeps } from './backup/archive';
@@ -28,10 +29,11 @@ function start() {
   const deps: BackupDeps = { db, files: expoFiles, sha256, newId: () => Crypto.randomUUID(), now: () => Date.now() };
   const repo = createRepo(deps);
   const site = createSiteRepo(deps);
+  const sun = createSunRepo(deps);
   /** Saves a captured or picked image as a site entry. */
   const savePhotoEntry = (projectId: string, type: 'PHOTO' | 'SKETCH', uri: string) =>
     site.addEntry({ projectId, type, note: '', tags: [], media: { bytes: new File(uri).bytesSync(), extension: uri.split('.').pop() ?? 'jpg' } });
-  return { db, deps, repo, site, savePhotoEntry, reconcile: createReconciler(db, repo, expoPort, deps.now) };
+  return { db, deps, repo, site, sun, savePhotoEntry, reconcile: createReconciler(db, repo, expoPort, deps.now) };
 }
 
 /** Saves a picked or captured image into private storage. */

@@ -51,6 +51,7 @@ keystore.properties
 
 # local module build output
 /modules/*/android/build/
+/modules/*/android/.gradle/
 
 # planning documents, kept on this computer only
 /docs/

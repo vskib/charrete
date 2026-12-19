@@ -40,3 +40,13 @@ export function compassState(reading: CompassReading | null): CompassState {
   if (reading.field < 18 || reading.field > 75) return 'disturbed';
   return reading.accuracy === 1 ? 'weak' : 'good';
 }
+
+/** Largest 4:3 preview that fits; `upright` when the camera's long side runs up the screen. */
+export function previewSize(width: number, height: number, upright: boolean): { width: number; height: number } {
+  const aspect = upright ? 3 / 4 : 4 / 3;
+  const fit = Math.min(width, Math.max(height, 240) * aspect);
+  return { width: fit, height: fit / aspect };
+}
+
+/** Left edge of a label beside a point, moved to the other side near the right edge. */
+export const labelX = (x: number, labelWidth: number, width: number) => (x + 10 + labelWidth > width ? x - 10 - labelWidth : x + 10);

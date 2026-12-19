@@ -1,14 +1,16 @@
 import { Pressable, Text, View } from 'react-native';
+import { Row } from '../../core/ui';
 import { shift } from '../domain/study';
 
 const STEPS = [[-60, '−1 h'], [-10, '−10 m'], [10, '+10 m'], [60, '+1 h']] as const;
 
 export function TimeControls({ date, time, onChange }: { date: string; time: string; onChange: (next: { date: string; time: string }) => void }) {
   return (
-    <View className="flex-row items-center gap-2">
-      {STEPS.slice(0, 2).map(([by, label]) => <Step key={by} label={label} onPress={() => onChange(shift(date, time, by))} />)}
-      <Text className="flex-1 text-center font-sansbold text-xl text-ink">{time}</Text>
-      {STEPS.slice(2).map(([by, label]) => <Step key={by} label={label} onPress={() => onChange(shift(date, time, by))} />)}
+    <View>
+      <Text className="mb-1 text-center font-sansbold text-2xl text-ink">{time}</Text>
+      <Row>
+        {STEPS.map(([by, label]) => <Step key={by} label={label} onPress={() => onChange(shift(date, time, by))} />)}
+      </Row>
     </View>
   );
 }

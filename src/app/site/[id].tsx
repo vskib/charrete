@@ -2,9 +2,9 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { useApp } from '../../core/app';
-import { attempt, Button, confirm, Field, Heading, Screen } from '../../core/ui';
+import { attempt, Button, confirm, Field, Heading, Screen, useContentWidth } from '../../core/ui';
 import { deviceLocation } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
 import { parseSketch } from '../../site/domain/sketch';
@@ -30,7 +30,7 @@ function Player({ uri }: { uri: string }) {
 export default function Entry() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { site, changed } = useApp();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const entry = site.entry(id);
   const [note, setNote] = useState(entry?.note ?? '');
   const [tags, setTags] = useState(entry?.tags ?? []);
@@ -65,7 +65,7 @@ export default function Entry() {
     <Screen>
       <Heading eyebrow={entry.type} title={new Date(entry.createdAt).toLocaleDateString()} note={new Date(entry.createdAt).toLocaleTimeString()} />
       {uri && entry.type === 'VOICE' ? <Player uri={uri} /> : null}
-      {uri && entry.type !== 'VOICE' ? <SketchView uri={uri} items={parseSketch(entry.sketch)} width={width - 32} /> : null}
+      {uri && entry.type !== 'VOICE' ? <SketchView uri={uri} items={parseSketch(entry.sketch)} width={width} /> : null}
       {uri && entry.type === 'SKETCH' ? <Button kind="ghost" label="Edit sketch" onPress={() => router.push(`/site/sketch/${id}`)} /> : null}
 
       <View className="mt-3">

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { ChevronDown, Compass, FileText, FolderOpen, MapPin, SlidersHorizontal, Sun } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../core/app';
 import { Banner, colors } from '../../core/ui';
@@ -11,10 +11,10 @@ import { Banner, colors } from '../../core/ui';
 function Header() {
   const { project, repo, selectProject, permissions, reminderError, cloudNotice } = useApp();
   const [open, setOpen] = useState(false);
-  const { top } = useSafeAreaInsets();
+  const { top, bottom, left, right } = useSafeAreaInsets();
   const openSettings = () => router.push('/settings');
   return (
-    <View className="bg-paper px-4" style={{ paddingTop: top + 8 }}>
+    <View className="bg-paper" style={{ paddingTop: top + 8, paddingLeft: left + 16, paddingRight: right + 16 }}>
       <View className="flex-row items-center gap-3 border-b border-line pb-2">
         <View className="h-9 w-9 items-center justify-center rounded bg-accent">
           <Compass size={18} color="white" />
@@ -39,7 +39,8 @@ function Header() {
       </View>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
-          <View className="rounded-t-xl bg-paper p-4 pb-8">
+          <View className="w-full self-center rounded-t-xl bg-paper px-4 pt-4" style={{ maxWidth: 640, maxHeight: '70%' }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: bottom + 32 }}>
             {repo.projects().map((p) => (
               <Pressable
                 key={p.id}
@@ -51,6 +52,7 @@ function Header() {
                 <Text className={`font-sansmed ${p.id === project?.id ? 'text-accent' : 'text-ink'}`}>{p.name}</Text>
               </Pressable>
             ))}
+            </ScrollView>
           </View>
         </Pressable>
       </Modal>

@@ -1,4 +1,4 @@
-import { compassState, facing, project, type Lens } from './overlay';
+import { compassState, facing, labelX, previewSize, project, type Lens } from './overlay';
 
 /** 90 degrees across, 400 wide and 600 tall: focal length is 200. */
 const LENS: Lens = { focal: 200, width: 400, height: 600 };
@@ -49,4 +49,17 @@ test('the overlay is hidden until the compass is usable, and warned about when w
   expect(compassState({ accuracy: 3, field: 40 })).toBe('good');
   expect(compassState({ accuracy: 3, field: 110 })).toBe('disturbed');
   expect(compassState({ accuracy: 3, field: 12 })).toBe('disturbed');
+});
+
+test('the preview keeps the camera shape and fits any screen', () => {
+  expect(previewSize(360, 600, true)).toEqual({ width: 360, height: 480 }); // phone
+  expect(previewSize(360, 300, true)).toEqual({ width: 225, height: 300 }); // split screen
+  expect(previewSize(1200, 500, false)).toEqual({ width: 500 * (4 / 3), height: 500 }); // tablet on its side
+  const tiny = previewSize(360, -50, true); // no room left: still usable, the screen scrolls
+  expect(tiny.height).toBeGreaterThanOrEqual(240);
+});
+
+test('hour labels stay inside the picture', () => {
+  expect(labelX(100, 46, 360)).toBe(110);
+  expect(labelX(340, 46, 360)).toBe(340 - 10 - 46);
 });

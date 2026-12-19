@@ -2,11 +2,11 @@ import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useApp } from '../../core/app';
 import type { SiteEntry } from '../../core/models';
-import { attempt, Button, Heading, Screen } from '../../core/ui';
+import { attempt, Button, Heading, Screen, useContentWidth } from '../../core/ui';
 import { groupByTag, paginate, type TagGroup } from '../../site/domain/sheet';
 import { parseSketch } from '../../site/domain/sketch';
 import { SketchView } from '../../site/ui/SketchView';
@@ -57,7 +57,7 @@ function Page({ title, place, groups, number, total, width }: { title: string; p
 export default function Sheet() {
   const { projectId } = useLocalSearchParams<{ projectId: string }>();
   const { repo, site } = useApp();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   // One sheet at a time is drawn, so many photos are not all in memory together.
   const [index, setIndex] = useState(0);
   const project = repo.project(projectId);
@@ -73,7 +73,7 @@ export default function Sheet() {
   const current = Math.min(index, pages.length - 1);
   return (
     <Screen>
-      <Page key={current} title={project.name} place={project.locationLabel} groups={pages[current]} number={current + 1} total={pages.length} width={width - 32} />
+      <Page key={current} title={project.name} place={project.locationLabel} groups={pages[current]} number={current + 1} total={pages.length} width={width} />
       {current > 0 ? <Button kind="ghost" label="Previous sheet" onPress={() => setIndex(current - 1)} /> : null}
       {current < pages.length - 1 ? <Button kind="ghost" label="Next sheet" onPress={() => setIndex(current + 1)} /> : null}
     </Screen>

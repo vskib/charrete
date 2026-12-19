@@ -2,11 +2,12 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, G, Polyline, Text as Label } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, G, Polyline, Rect, Text as Label } from 'react-native-svg';
 import SunSensors, { type Orientation } from '../../../modules/sun-sensors';
 import { Banner, Button, Heading, Screen } from '../../core/ui';
 import { explain, offerSettings } from '../../site/data/device';
-import { compassState, facing, project, type CompassState } from '../../sun/domain/overlay';
+import { compassState, facing, labelX, previewSize, project, type CompassState } from '../../sun/domain/overlay';
 import { sunPosition, type SunPosition } from '../../sun/domain/solar';
 import { dayPath, formatOffset, seasonDate, toUtc } from '../../sun/domain/study';
 import { TimeControls } from '../../sun/ui/TimeControls';
@@ -22,14 +23,46 @@ const MESSAGE: Record<CompassState, string | null> = {
   good: null,
 };
 
+const SUN = '#FFB020';
+
+/** A line with a dark edge, so it shows against bright sky as well as dark walls. */
+function Trace({ points, color, width, dashed }: { points: string; color: string; width: number; dashed?: boolean }) {
+  return (
+    <>
+      <Polyline points={points} stroke="black" strokeOpacity={0.45} strokeWidth={width + 3} fill="none" />
+      <Polyline points={points} stroke={color} strokeWidth={width} strokeDasharray={dashed ? '6 6' : undefined} fill="none" />
+    </>
+  );
+}
+
+function HourMark({ x, y, hour, width }: { x: number; y: number; hour: number; width: number }) {
+  const text = `${hour}:00`;
+  const box = text.length * 9 + 10;
+  const left = labelX(x, box, width);
+  return (
+    <G>
+      <Circle cx={x} cy={y} r={5} fill={SUN} stroke="black" strokeWidth={1} />
+      <Rect x={left} y={y - 12} width={box} height={24} rx={4} fill="black" fillOpacity={0.75} />
+      <Label x={left + box / 2} y={y + 5} fontSize={15} fontFamily="SpaceMono_400Regular" textAnchor="middle" fill="white">{text}</Label>
+    </G>
+  );
+}
+
 export default function SunCamera() {
   const params = useLocalSearchParams<{ lat: string; lng: string; date: string; time: string; offset: string }>();
   const [lat, lng, offset] = [Number(params.lat), Number(params.lng), Number(params.offset)];
   const [when, setWhen] = useState({ date: params.date, time: params.time });
   const [permission, request] = useCameraPermissions();
   const [reading, setReading] = useState<Orientation | null>(null);
-  const { width } = useWindowDimensions();
-  const height = (width * 4) / 3;
+  const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const upright = reading?.upright ?? window.height >= window.width;
+  // Leaves room for the title bar and the time controls.
+  const { width, height } = previewSize(
+    window.width - insets.left - insets.right,
+    window.height - insets.top - insets.bottom - 200,
+    upright,
+  );
 
   const [phone] = useState(() => ({ compass: SunSensors.hasCompass(), focal: SunSensors.focalRatio() }));
   const utc = toUtc(when.date, when.time, offset);
@@ -76,7 +109,7 @@ export default function SunCamera() {
 
   const state = compassState(reading);
   const visible = reading && state !== 'unusable' ? reading : null;
-  const lens = { focal: (phone.focal ?? USUAL_FOCAL_RATIO) * height, width, height };
+  const lens = { focal: (phone.focal ?? USUAL_FOCAL_RATIO) * Math.max(width, height), width, height };
   const spot = (sun: SunPosition) => (visible ? project(sun, visible.matrix, declination, lens) : null);
   /** Splits a path where it passes behind the camera or below the horizon. */
   const lines = (points: SunPosition[]) => {
@@ -95,24 +128,19 @@ export default function SunCamera() {
   return (
     <Screen>
       {MESSAGE[state] ? <Banner text={MESSAGE[state]} /> : null}
-      <View className="-mx-4 overflow-hidden" style={{ width, height }}>
+      <View className="self-center overflow-hidden" style={{ width, height }}>
         <CameraView style={{ width, height }} facing="back" ratio="4:3" zoom={0} />
         <Svg width={width} height={height} style={{ position: 'absolute' }} pointerEvents="none">
-          {lines(paths.horizon).map((points, i) => <Polyline key={`h${i}`} points={points} stroke="white" strokeWidth={1} fill="none" />)}
+          {lines(paths.horizon).map((points, i) => <Trace key={`h${i}`} points={points} color="white" width={1} />)}
           {paths.seasons.flatMap((path, s) =>
-            lines(path).map((points, i) => <Polyline key={`${s}-${i}`} points={points} stroke="white" strokeWidth={2} strokeDasharray="6 6" fill="none" />),
+            lines(path).map((points, i) => <Trace key={`${s}-${i}`} points={points} color="white" width={2} dashed />),
           )}
-          {lines(paths.day).map((points, i) => <Polyline key={`d${i}`} points={points} stroke="#FFB020" strokeWidth={4} fill="none" />)}
+          {lines(paths.day).map((points, i) => <Trace key={`d${i}`} points={points} color={SUN} width={4} />)}
           {paths.day.map((p) => {
             const at = p.hour !== null && p.hour < 24 && p.altitude >= 0 ? spot(p) : null;
-            return at ? (
-              <G key={p.hour}>
-                <Circle cx={at.x} cy={at.y} r={5} fill="#FFB020" />
-                <Label x={at.x + 8} y={at.y - 6} fontSize={14} fontFamily="SpaceMono_400Regular" fill="white" stroke="black" strokeWidth={0.4}>{p.hour}:00</Label>
-              </G>
-            ) : null;
+            return at ? <HourMark key={p.hour} {...at} hour={p.hour!} width={width} /> : null;
           })}
-          {sunAt ? <Circle cx={sunAt.x} cy={sunAt.y} r={18} fill="#FFB020" fillOpacity={0.6} stroke="white" strokeWidth={2} /> : null}
+          {sunAt ? <Circle cx={sunAt.x} cy={sunAt.y} r={18} fill={SUN} fillOpacity={0.6} stroke="white" strokeWidth={2} /> : null}
         </Svg>
       </View>
       <View className="mt-3">

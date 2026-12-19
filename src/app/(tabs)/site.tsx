@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { useApp } from '../../core/app';
 import { setMeta } from '../../core/db/meta';
-import { attempt, Button, Card, Heading, Screen } from '../../core/ui';
+import { attempt, Button, Card, Heading, Row, Screen } from '../../core/ui';
 import { deviceLocation, pickImage } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
 import { SiteMap } from '../../site/ui/SiteMap';
@@ -58,12 +58,12 @@ export default function Site() {
   return (
     <Screen>
       <Heading eyebrow="Site journal" title="Site" note={all.length ? `${all.length} entries` : 'Record what you notice on site.'} />
-      <View className="flex-row gap-2">
-        <View className="flex-1"><Button label="Photo" onPress={() => chooseSource('PHOTO')} /></View>
-        <View className="flex-1"><Button label="Voice" onPress={() => router.push({ pathname: '/site/record', params: { projectId: project.id } })} /></View>
-        <View className="flex-1"><Button label="Note" onPress={() => router.push({ pathname: '/site/note', params: { projectId: project.id } })} /></View>
-        <View className="flex-1"><Button label="Sketch" onPress={() => chooseSource('SKETCH')} /></View>
-      </View>
+      <Row>
+        <Button label="Photo" onPress={() => chooseSource('PHOTO')} />
+        <Button label="Voice" onPress={() => router.push({ pathname: '/site/record', params: { projectId: project.id } })} />
+        <Button label="Note" onPress={() => router.push({ pathname: '/site/note', params: { projectId: project.id } })} />
+        <Button label="Sketch" onPress={() => chooseSource('SKETCH')} />
+      </Row>
 
       <View className="my-3 flex-row flex-wrap gap-2">
         <TagChip tag={view === 'list' ? 'Show map' : 'Show list'} selected={false} onPress={() => setView(view === 'list' ? 'map' : 'list')} />

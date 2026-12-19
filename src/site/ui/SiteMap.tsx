@@ -1,7 +1,7 @@
 import { Camera, Map, Marker, OfflineManager, TransformRequestManager, type MapRef } from '@maplibre/maplibre-react-native';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { SiteEntry } from '../../core/models';
 import { attempt, Button, confirm } from '../../core/ui';
 import { MAX_DOWNLOAD_BYTES, planDownload } from '../domain/tiles';
@@ -13,6 +13,8 @@ const NAGA: [number, number] = [123.19, 13.62];
 TransformRequestManager.addHeader({ name: 'User-Agent', value: 'Charrette/0.3 (studio site journal for Android)' });
 
 export function SiteMap({ entries }: { entries: SiteEntry[] }) {
+  // Never the whole height, so there is always room to scroll past the map.
+  const height = Math.max(220, Math.min(useWindowDimensions().height * 0.5, 560));
   const map = useRef<MapRef>(null);
   const [saved, setSaved] = useState(0);
   const [progress, setProgress] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function SiteMap({ entries }: { entries: SiteEntry[] }) {
 
   return (
     <View>
-      <View className="h-96 overflow-hidden rounded-md border border-line">
+      <View className="overflow-hidden rounded-md border border-line" style={{ height }}>
         <Map ref={map} style={{ flex: 1 }} mapStyle={STYLE_URL}>
           <Camera initialViewState={{ center, zoom: placed.length ? 15 : 12 }} />
           {placed.map((e) => (

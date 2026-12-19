@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Alert, Keyboard, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 export const colors = { paper: '#F6F4EE', card: '#FBFAF6', ink: '#222624', muted: '#6B6F6A', line: '#DEDBD0', accent: '#B04125' };
@@ -15,11 +16,49 @@ export function useNow(everyMs = 30_000) {
   return Date.now();
 }
 
+const MAX_CONTENT = 640;
+const MARGIN = 16;
+
+/** Width available inside a Screen: the whole phone, or a readable column on tablets and foldables. */
+export function useContentWidth() {
+  const { width } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  return Math.min(width - left - right, MAX_CONTENT) - 2 * MARGIN;
+}
+
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const subs = [
+      Keyboard.addListener('keyboardDidShow', (e) => setHeight(e.endCoordinates.height)),
+      Keyboard.addListener('keyboardDidHide', () => setHeight(0)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return height;
+}
+
+/** Scrolling page that keeps clear of notches, gesture bars and the keyboard on any screen size. */
 export function Screen({ children }: { children: ReactNode }) {
+  const { bottom, left, right } = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   return (
-    <ScrollView className="flex-1 bg-paper" contentContainerClassName="p-4 pb-12" keyboardShouldPersistTaps="handled">
+    <ScrollView
+      className="flex-1 bg-paper"
+      style={{ paddingLeft: left, paddingRight: right }}
+      contentContainerStyle={{ width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center', padding: MARGIN, paddingBottom: 32 + Math.max(bottom, keyboard) }}
+      keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
+  );
+}
+
+/** Side-by-side controls that share the width, and wrap when the screen is narrow or the text is large. */
+export function Row({ children }: { children: ReactNode }) {
+  return (
+    <View className="flex-row flex-wrap gap-2">
+      {Children.toArray(children).map((child, i) => <View key={i} className="grow">{child}</View>)}
+    </View>
   );
 }
 
@@ -51,8 +90,8 @@ export function Button({ label, onPress, kind = 'primary' }: { label: string; on
   const box = { primary: 'bg-accent border-accent', ghost: 'border-line bg-card', danger: 'border-accent' }[kind];
   const text = kind === 'primary' ? 'text-white' : kind === 'danger' ? 'text-accent' : 'text-ink';
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} className={`mt-2 min-h-12 items-center justify-center rounded-lg border px-4 active:opacity-70 ${box}`}>
-      <Text className={`font-sansbold ${text}`}>{label}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} className={`mt-2 min-h-12 items-center justify-center rounded-lg border px-3 active:opacity-70 ${box}`}>
+      <Text className={`text-center font-sansbold ${text}`}>{label}</Text>
     </Pressable>
   );
 }
@@ -122,7 +161,7 @@ export function ProgressRing({ done, total }: { done: number; total: number }) {
         <Circle cx={28} cy={28} r={r} stroke={colors.line} strokeWidth={2} fill="none" />
         <Circle cx={28} cy={28} r={r} stroke={colors.accent} strokeWidth={2} fill="none" strokeDasharray={`${total ? (done / total) * length : 0} ${length}`} />
       </Svg>
-      <Text className="font-mono text-xs text-ink">{done}/{total}</Text>
+      <Text maxFontSizeMultiplier={1.2} className="font-mono text-xs text-ink">{done}/{total}</Text>
     </View>
   );
 }

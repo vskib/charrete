@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../../../core/app';
 import { attempt, Button, Chips, Field, Heading, Screen } from '../../../core/ui';
@@ -12,9 +13,10 @@ const TOOLS = ['ARROW', 'DIMENSION', 'LABEL'] as const;
 function Editor({ id, uri, initial }: { id: string; uri: string; initial: SketchItem[] }) {
   const { site, changed } = useApp();
   const window = useWindowDimensions();
+  const { bottom, left, right } = useSafeAreaInsets();
   const aspect = useAspect(uri);
   // Fits the photo on screen without scrolling, so dragging draws instead of scrolls.
-  const width = Math.min(window.width - 16, (window.height - 320) * aspect);
+  const width = Math.min(window.width - left - right - 16, Math.max(window.height - 320, 240) * aspect);
   const height = width / aspect;
   const [tool, setTool] = useState<(typeof TOOLS)[number]>('ARROW');
   const [text, setText] = useState('');
@@ -45,7 +47,7 @@ function Editor({ id, uri, initial }: { id: string; uri: string; initial: Sketch
   const hint = tool === 'LABEL' ? 'Type the label, then tap the photo.' : tool === 'DIMENSION' ? 'Type the measurement, then drag between the two ends.' : 'Drag on the photo to draw an arrow.';
 
   return (
-    <ScrollView className="flex-1 bg-paper" scrollEnabled={!start} contentContainerClassName="p-2" keyboardShouldPersistTaps="handled">
+    <ScrollView className="flex-1 bg-paper" scrollEnabled={!start} contentContainerStyle={{ paddingTop: 8, paddingLeft: left + 8, paddingRight: right + 8, paddingBottom: bottom + 24 }} keyboardShouldPersistTaps="handled">
       <Chips label="Tool" options={TOOLS} value={tool} onChange={setTool} />
       {tool === 'ARROW' ? null : <Field label={tool === 'LABEL' ? 'Label text' : 'Measurement'} value={text} onChangeText={setText} placeholder={tool === 'LABEL' ? 'drainage' : '3.50 m'} />}
       <Text className="mb-2 font-sans text-muted">{hint}</Text>

@@ -3,10 +3,10 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, Image, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useApp } from '../../core/app';
-import { attempt, Banner, Button, Card, Chips, confirm, Field, Heading, Screen } from '../../core/ui';
+import { attempt, Banner, Button, Card, Chips, confirm, Field, Heading, Row, Screen, useContentWidth } from '../../core/ui';
 import { locationWith } from '../../site/data/device';
 import { captureFix } from '../../site/domain/location';
 import { clockDoubt, formatOffset, parseCoordinates, seasonDate, SEASONS } from '../../sun/domain/study';
@@ -30,7 +30,7 @@ const nowAt = (offset: number) => {
 
 export default function Sun() {
   const { project, sun, site, changed } = useApp();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const view = useRef<ComponentRef<typeof View>>(null);
   const [when, setWhen] = useState(() => nowAt(-new Date().getTimezoneOffset()));
   /** Set only when the site is in another time zone than the phone. */
@@ -134,9 +134,11 @@ export default function Sun() {
       {editing ? position : null}
 
       <Chips label={`Presets ${year}`} options={SEASONS} value={season} onChange={(s) => setWhen((w) => ({ ...w, date: seasonDate(s, year, offset) }))} />
-      <View className="mb-3 flex-row gap-2">
-        <View className="flex-1"><Button kind="ghost" label={when.date} onPress={pickDate} /></View>
-        <View className="flex-1"><Button kind="ghost" label="Now" onPress={() => setWhen(nowAt(ownOffset ?? -new Date().getTimezoneOffset()))} /></View>
+      <View className="mb-3">
+        <Row>
+          <Button kind="ghost" label={when.date} onPress={pickDate} />
+          <Button kind="ghost" label="Now" onPress={() => setWhen(nowAt(ownOffset ?? -new Date().getTimezoneOffset()))} />
+        </Row>
       </View>
       <TimeControls {...when} onChange={setWhen} />
       <View className="my-3 flex-row items-center gap-2">
@@ -156,7 +158,7 @@ export default function Sun() {
         onPress={() => router.push({ pathname: '/sun/camera', params: { lat: place.lat, lng: place.lng, date: when.date, time: when.time, offset } })}
       />
       <View className="my-4">
-        <SunDiagram ref={view} study={study} title={project.name} place={project.locationLabel} width={width - 32} />
+        <SunDiagram ref={view} study={study} title={project.name} place={project.locationLabel} width={width} />
       </View>
       <Button label="Save diagram to project" onPress={save} />
 
@@ -168,27 +170,23 @@ export default function Sun() {
               <View className="flex-1">
                 <Text className="font-sans text-ink">{s.date} · {s.time}</Text>
                 <Text className="font-mono text-xs text-muted">{formatOffset(s.utcOffsetMinutes)} · {s.lat.toFixed(4)}, {s.lng.toFixed(4)}</Text>
-                <View className="flex-row gap-2">
-                  <View className="flex-1">
-                    <Button
-                      kind="ghost"
-                      label="Share"
-                      onPress={() => attempt(() => Sharing.shareAsync(new File(Paths.document, s.filePath).uri, { mimeType: 'image/png', dialogTitle: 'Sun diagram' }))}
-                    />
-                  </View>
-                  <View className="flex-1">
-                    <Button
-                      kind="danger"
-                      label="Delete"
-                      onPress={() =>
-                        confirm('Delete this diagram?', 'It will be removed from the project.', 'Delete', () => {
-                          sun.deleteSnapshot(s.id);
-                          changed();
-                        })
-                      }
-                    />
-                  </View>
-                </View>
+                <Row>
+                  <Button
+                    kind="ghost"
+                    label="Share"
+                    onPress={() => attempt(() => Sharing.shareAsync(new File(Paths.document, s.filePath).uri, { mimeType: 'image/png', dialogTitle: 'Sun diagram' }))}
+                  />
+                  <Button
+                    kind="danger"
+                    label="Delete"
+                    onPress={() =>
+                      confirm('Delete this diagram?', 'It will be removed from the project.', 'Delete', () => {
+                        sun.deleteSnapshot(s.id);
+                        changed();
+                      })
+                    }
+                  />
+                </Row>
               </View>
             </View>
           </Card>

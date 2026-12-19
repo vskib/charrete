@@ -8,6 +8,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.hardware.display.DisplayManager
+import android.view.Display
+import android.view.Surface
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.max
@@ -25,6 +28,7 @@ class SunSensorsModule : Module(), SensorEventListener {
   private var observed = false
   private var accuracy: Int? = null
   private var field = 0.0
+  private var cameraTurn = 90
 
   override fun definition() = ModuleDefinition {
     Name("SunSensors")
@@ -60,6 +64,7 @@ class SunSensorsModule : Module(), SensorEventListener {
     val manager = sensors ?: return
     manager.unregisterListener(this)
     accuracy = null
+    cameraTurn = backCamera()?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     for (type in listOf(Sensor.TYPE_MAGNETIC_FIELD, Sensor.TYPE_ROTATION_VECTOR)) {
       manager.getDefaultSensor(type)?.let { manager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }
@@ -81,14 +86,40 @@ class SunSensorsModule : Module(), SensorEventListener {
     val matrix = FloatArray(9)
     // Some phones report more than the 4 values this call accepts.
     SensorManager.getRotationMatrixFromVector(matrix, event.values.copyOf(min(event.values.size, 4)))
-    sendEvent("onOrientation", mapOf("matrix" to matrix.map { it.toDouble() }, "accuracy" to known, "field" to field))
+    // Tablets and foldables can turn the screen, so describe the screen rather than the device.
+    val turn = (context?.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
+      ?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+    val (x, y) = when (turn) {
+      Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+      Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+      Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+      else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+    }
+    val screen = FloatArray(9)
+    SensorManager.remapCoordinateSystem(matrix, x, y, screen)
+    sendEvent(
+      "onOrientation",
+      mapOf(
+        "matrix" to screen.map { it.toDouble() },
+        "upright" to ((cameraTurn + turn * 90) % 180 != 0),
+        "accuracy" to known,
+        "field" to field,
+      ),
+    )
+  }
+
+  private fun backCamera(): CameraCharacteristics? = try {
+    (context?.getSystemService(Context.CAMERA_SERVICE) as? CameraManager)?.let { cameras ->
+      cameras.cameraIdList.map { cameras.getCameraCharacteristics(it) }
+        .firstOrNull { it.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK }
+    }
+  } catch (e: Exception) {
+    null
   }
 
   private fun focalRatio(): Double? {
     return try {
-      val cameras = context?.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return null
-      val back = cameras.cameraIdList.map { cameras.getCameraCharacteristics(it) }
-        .firstOrNull { it.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK } ?: return null
+      val back = backCamera() ?: return null
       val focal = back.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: return null
       val size = back.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: return null
       val pixels = back.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE) ?: return null
